@@ -1,6 +1,6 @@
 # TestFlight workflow setup
 
-The shared `NojimaWork-CI` Xcode scheme is built and uploaded by `.github/workflows/testflight.yml` on `workflow_dispatch` or a pushed `v*` tag.
+The Xcode-generated `NojimaWork` scheme is built and uploaded by `.github/workflows/testflight.yml` on `workflow_dispatch` or a pushed `v*` tag.
 
 ## Apple setup (one-time)
 
