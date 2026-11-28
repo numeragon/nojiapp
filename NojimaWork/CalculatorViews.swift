@@ -54,19 +54,21 @@ struct CalculatorHomeView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            controls
-            if columns.isEmpty {
-                ContentUnavailableView("見積り列を準備しています", systemImage: "calculator")
-            } else {
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 14) {
-                        ForEach(columns) { column in columnCard(column).frame(width: 300) }
-                        if columns.count < 6 { addColumnButton }
+        ScrollView(.vertical) {
+            VStack(spacing: 0) {
+                controls
+                if columns.isEmpty {
+                    ContentUnavailableView("見積り列を準備しています", systemImage: "calculator")
+                } else {
+                    ScrollView(.horizontal) {
+                        HStack(alignment: .top, spacing: 14) {
+                            ForEach(columns) { column in columnCard(column).frame(width: 300) }
+                            if columns.count < 6 { addColumnButton }
+                        }
+                        .padding(16)
                     }
-                    .padding(16)
+                    differenceCard
                 }
-                differenceCard
             }
         }
         .background(Color(uiColor: .systemGroupedBackground))
