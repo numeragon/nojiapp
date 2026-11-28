@@ -45,6 +45,23 @@ jobs:
           echo "ASC_AUTH_KEY_PATH=$AUTH_KEY_PATH" >> "$GITHUB_ENV"
           xcodebuild -version
 
+      - name: Check App Store Connect app-record access
+        id: check-app-record
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/asc-check-venv"
+          "$RUNNER_TEMP/asc-check-venv/bin/pip" install --quiet 'PyJWT[crypto]'
+          "$RUNNER_TEMP/asc-check-venv/bin/python" scripts/check_asc_app.py
+
+      - name: Stop if the API key cannot see the app record
+        if: steps.check-app-record.outputs.visible != 'true'
+        shell: bash
+        run: |
+          echo "The App Store Connect API key cannot see the app record for $APP_BUNDLE_IDENTIFIER." >&2
+          echo "Check the exact Bundle ID, App Store Connect team, and API-key role." >&2
+          exit 1
+
       - name: Validate scheme and compile for Simulator
         shell: bash
         run: |
