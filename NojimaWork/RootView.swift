@@ -24,6 +24,7 @@ struct RootView: View {
     @State private var selectedTab: AppTab = .today
     @State private var activeSheet: RootSheet?
     @State private var isLocked = false
+    @State private var isAuthenticating = false
     @State private var hasBootstrapped = false
     @State private var lockMessage: String?
     @State private var shiftShowsPayroll = false
@@ -159,7 +160,7 @@ struct RootView: View {
                   settings?.appLockEnabled == true else { return }
             if newPhase == .background {
                 isLocked = true
-            } else if newPhase == .active, oldPhase != .active {
+            } else if newPhase == .active, oldPhase == .background {
                 Task { await authenticateAndUnlock() }
             }
         }
@@ -179,10 +180,13 @@ struct RootView: View {
 
     @MainActor
     private func authenticateAndUnlock() async {
+        guard !isAuthenticating else { return }
         guard settings?.appLockEnabled == true else {
             isLocked = false
             return
         }
+        isAuthenticating = true
+        defer { isAuthenticating = false }
         isLocked = true
         lockMessage = nil
         let context = LAContext()
