@@ -166,6 +166,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p "$HOME/.private_keys"
+          cp "$ASC_AUTH_KEY_PATH" "$HOME/.private_keys/AuthKey_${ASC_API_KEY_ID}.p8"
+          chmod 600 "$HOME/.private_keys/AuthKey_${ASC_API_KEY_ID}.p8"
           xcrun altool --output-format xml \
             --upload-app \
             --file "${{ steps.export-ipa.outputs.ipa_path }}" \
