@@ -167,12 +167,6 @@ struct RootView: View {
         .onChange(of: settings?.appLockEnabled) { _, enabled in
             if enabled == false { isLocked = false }
         }
-        .onChange(of: activeSheet) { oldSheet, newSheet in
-            guard oldSheet == .settings, newSheet == nil, hasBootstrapped,
-                  settings?.isInitialSetupComplete == true,
-                  settings?.appLockEnabled == true else { return }
-            Task { await authenticateAndUnlock() }
-        }
         .onChange(of: widgetSignature) { _, _ in
             WidgetDataStore.refresh(shifts: shifts, settings: settings)
         }
