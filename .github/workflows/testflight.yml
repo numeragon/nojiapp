@@ -1,0 +1,129 @@
+name: Build and upload to TestFlight
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-upload
+  cancel-in-progress: false
+
+jobs:
+  build-and-upload:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+      ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+      ASC_API_PRIVATE_KEY: ${{ secrets.ASC_API_PRIVATE_KEY }}
+      APP_BUNDLE_IDENTIFIER: ${{ vars.APP_BUNDLE_IDENTIFIER || 'jp.personal.nojimawork' }}
+      APP_GROUP_IDENTIFIER: ${{ vars.APP_GROUP_IDENTIFIER || 'group.jp.personal.nojimawork' }}
+      APP_MARKETING_VERSION: ${{ vars.APP_MARKETING_VERSION }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate signing configuration and create temporary API key
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in APPLE_TEAM_ID ASC_API_KEY_ID ASC_API_ISSUER_ID ASC_API_PRIVATE_KEY APP_BUNDLE_IDENTIFIER APP_GROUP_IDENTIFIER; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Required GitHub secret/variable is missing: $name" >&2
+              exit 1
+            fi
+          done
+          AUTH_KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_API_KEY_ID}.p8"
+          printf '%s' "$ASC_API_PRIVATE_KEY" > "$AUTH_KEY_PATH"
+          chmod 600 "$AUTH_KEY_PATH"
+          echo "ASC_AUTH_KEY_PATH=$AUTH_KEY_PATH" >> "$GITHUB_ENV"
+          xcodebuild -version
+
+      - name: Archive and export signed IPA
+        id: export-ipa
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_NUMBER=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+          if [[ -z "$APP_MARKETING_VERSION" ]]; then
+            if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+              APP_MARKETING_VERSION="${GITHUB_REF_NAME#v}"
+            else
+              APP_MARKETING_VERSION="1.0.0"
+            fi
+          fi
+          ARCHIVE_PATH="$RUNNER_TEMP/NojimaWork.xcarchive"
+          EXPORT_PATH="$RUNNER_TEMP/export"
+          mkdir -p "$EXPORT_PATH"
+
+          xcodebuild archive \
+            -project NojimaWork.xcodeproj \
+            -scheme NojimaWork \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE_PATH" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_AUTH_KEY_PATH" \
+            -authenticationKeyID "$ASC_API_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_API_ISSUER_ID" \
+            APPLE_TEAM_ID="$APPLE_TEAM_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            APP_BUNDLE_IDENTIFIER="$APP_BUNDLE_IDENTIFIER" \
+            APP_GROUP_IDENTIFIER="$APP_GROUP_IDENTIFIER" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            MARKETING_VERSION="$APP_MARKETING_VERSION" \
+            CODE_SIGN_STYLE=Automatic
+
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE_PATH" \
+            -exportPath "$EXPORT_PATH" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_AUTH_KEY_PATH" \
+            -authenticationKeyID "$ASC_API_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_API_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            APP_BUNDLE_IDENTIFIER="$APP_BUNDLE_IDENTIFIER" \
+            APP_GROUP_IDENTIFIER="$APP_GROUP_IDENTIFIER"
+
+          IPA_PATH=$(find "$EXPORT_PATH" -maxdepth 1 -name '*.ipa' -print -quit)
+          if [[ -z "$IPA_PATH" ]]; then
+            echo "Xcode did not produce an IPA." >&2
+            exit 1
+          fi
+          echo "IPA_PATH=$IPA_PATH" >> "$GITHUB_ENV"
+          echo "ipa_path=$IPA_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Keep IPA as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NojimaWork-ipa
+          path: ${{ steps.export-ipa.outputs.ipa_path }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build to TestFlight
+        uses: apple-actions/upload-testflight-build@v1
+        with:
+          app-path: ${{ steps.export-ipa.outputs.ipa_path }}
+          issuer-id: ${{ secrets.ASC_API_ISSUER_ID }}
+          api-key-id: ${{ secrets.ASC_API_KEY_ID }}
+          api-private-key: ${{ secrets.ASC_API_PRIVATE_KEY }}

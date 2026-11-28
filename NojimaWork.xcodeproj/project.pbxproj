@@ -1,0 +1,109 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* NojimaWorkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* NojimaWorkApp.swift */; };
+		A10000000000000000000002 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* Models.swift */; };
+		A10000000000000000000003 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* RootView.swift */; };
+		A10000000000000000000004 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* SettingsView.swift */; };
+		A10000000000000000000005 /* AppLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006 /* AppLogic.swift */; };
+		A10000000000000000000006 /* ShiftViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007 /* ShiftViews.swift */; };
+		A10000000000000000000007 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000008 /* DashboardView.swift */; };
+		A10000000000000000000008 /* MemoViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000009 /* MemoViews.swift */; };
+		A10000000000000000000009 /* CalculatorViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* CalculatorViews.swift */; };
+		A10000000000000000000010 /* AIViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000011 /* AIViews.swift */; };
+		A10000000000000000000011 /* Phase2Services.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000012 /* Phase2Services.swift */; };
+		A10000000000000000000012 /* Phase2PlatformServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000013 /* Phase2PlatformServices.swift */; };
+		A10000000000000000000013 /* WidgetDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000014 /* WidgetDataStore.swift */; };
+		A10000000000000000000014 /* NojimaTodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000015 /* NojimaTodayWidget.swift */; };
+		A10000000000000000000015 /* NojimaWorkWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = B10000000000000000000016 /* NojimaWorkWidget.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy,); }; };
+		A10000000000000000000016 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000020 /* Assets.xcassets */; };
+		A10000000000000000000017 /* PrivacyInfo.xcprivacy in App Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000021 /* App PrivacyInfo.xcprivacy */; };
+		A10000000000000000000018 /* PrivacyInfo.xcprivacy in Widget Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000022 /* Widget PrivacyInfo.xcprivacy */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B10000000000000000000001 /* NojimaWorkApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NojimaWorkApp.swift; sourceTree = "<group>"; };
+		B10000000000000000000002 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		B10000000000000000000003 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		B10000000000000000000004 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B10000000000000000000005 /* NojimaWork.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NojimaWork.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000006 /* AppLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLogic.swift; sourceTree = "<group>"; };
+		B10000000000000000000007 /* ShiftViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShiftViews.swift; sourceTree = "<group>"; };
+		B10000000000000000000008 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		B10000000000000000000009 /* MemoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoViews.swift; sourceTree = "<group>"; };
+		B10000000000000000000010 /* CalculatorViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorViews.swift; sourceTree = "<group>"; };
+		B10000000000000000000011 /* AIViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIViews.swift; sourceTree = "<group>"; };
+		B10000000000000000000012 /* Phase2Services.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase2Services.swift; sourceTree = "<group>"; };
+		B10000000000000000000013 /* Phase2PlatformServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase2PlatformServices.swift; sourceTree = "<group>"; };
+		B10000000000000000000014 /* WidgetDataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDataStore.swift; sourceTree = "<group>"; };
+		B10000000000000000000015 /* NojimaTodayWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NojimaTodayWidget.swift; sourceTree = "<group>"; };
+		B10000000000000000000016 /* NojimaWorkWidget.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = NojimaWorkWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000017 /* NojimaWork.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NojimaWork.entitlements; sourceTree = "<group>"; };
+		B10000000000000000000018 /* WidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WidgetExtension.entitlements; sourceTree = "<group>"; };
+		B10000000000000000000019 /* WidgetExtension-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B10000000000000000000020 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B10000000000000000000021 /* App PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		B10000000000000000000022 /* Widget PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C10000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C10000000000000000000002 /* Widget Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		R10000000000000000000001 /* App Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000016 /* Assets.xcassets in Resources */, A10000000000000000000017 /* PrivacyInfo.xcprivacy in App Resources */,); runOnlyForDeploymentPostprocessing = 0; };
+		R10000000000000000000002 /* Widget Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000018 /* PrivacyInfo.xcprivacy in Widget Resources */,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D10000000000000000000001 = {isa = PBXGroup; children = (D10000000000000000000002 /* App Sources */, D10000000000000000000003 /* Widget Extension */, B10000000000000000000005 /* NojimaWork.app */, B10000000000000000000016 /* NojimaWorkWidget.appex */,); sourceTree = "<group>"; };
+		D10000000000000000000002 /* App Sources */ = {isa = PBXGroup; children = (B10000000000000000000001 /* NojimaWorkApp.swift */, B10000000000000000000002 /* Models.swift */, B10000000000000000000003 /* RootView.swift */, B10000000000000000000004 /* SettingsView.swift */, B10000000000000000000006 /* AppLogic.swift */, B10000000000000000000007 /* ShiftViews.swift */, B10000000000000000000008 /* DashboardView.swift */, B10000000000000000000009 /* MemoViews.swift */, B10000000000000000000010 /* CalculatorViews.swift */, B10000000000000000000011 /* AIViews.swift */, B10000000000000000000012 /* Phase2Services.swift */, B10000000000000000000013 /* Phase2PlatformServices.swift */, B10000000000000000000014 /* WidgetDataStore.swift */, B10000000000000000000017 /* NojimaWork.entitlements */, B10000000000000000000020 /* Assets.xcassets */, B10000000000000000000021 /* App PrivacyInfo.xcprivacy */,); path = NojimaWork; sourceTree = "<group>"; };
+		D10000000000000000000003 /* Widget Extension */ = {isa = PBXGroup; children = (B10000000000000000000015 /* NojimaTodayWidget.swift */, B10000000000000000000018 /* WidgetExtension.entitlements */, B10000000000000000000019 /* WidgetExtension-Info.plist */, B10000000000000000000022 /* Widget PrivacyInfo.xcprivacy */,); path = WidgetExtension; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E10000000000000000000001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001 /* NojimaWorkApp.swift in Sources */, A10000000000000000000002 /* Models.swift in Sources */, A10000000000000000000003 /* RootView.swift in Sources */, A10000000000000000000004 /* SettingsView.swift in Sources */, A10000000000000000000005 /* AppLogic.swift in Sources */, A10000000000000000000006 /* ShiftViews.swift in Sources */, A10000000000000000000007 /* DashboardView.swift in Sources */, A10000000000000000000008 /* MemoViews.swift in Sources */, A10000000000000000000009 /* CalculatorViews.swift in Sources */, A10000000000000000000010 /* AIViews.swift in Sources */, A10000000000000000000011 /* Phase2Services.swift in Sources */, A10000000000000000000012 /* Phase2PlatformServices.swift in Sources */, A10000000000000000000013 /* WidgetDataStore.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
+		E10000000000000000000002 /* Widget Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000014 /* NojimaTodayWidget.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		K10000000000000000000001 /* Embed App Extensions */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (A10000000000000000000015 /* NojimaWorkWidget.appex in Embed App Extensions */,); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXNativeTarget section */
+		F10000000000000000000001 /* NojimaWork */ = {isa = PBXNativeTarget; buildConfigurationList = G10000000000000000000003 /* Build configuration list for PBXNativeTarget "NojimaWork" */; buildPhases = (E10000000000000000000001 /* Sources */, C10000000000000000000001 /* Frameworks */, R10000000000000000000001 /* App Resources */, K10000000000000000000001 /* Embed App Extensions */,); buildRules = (); dependencies = (J10000000000000000000001 /* PBXTargetDependency */,); name = NojimaWork; productName = NojimaWork; productReference = B10000000000000000000005 /* NojimaWork.app */; productType = "com.apple.product-type.application"; };
+		F10000000000000000000002 /* NojimaWorkWidget */ = {isa = PBXNativeTarget; buildConfigurationList = G10000000000000000000004 /* Build configuration list for PBXNativeTarget "NojimaWorkWidget" */; buildPhases = (E10000000000000000000002 /* Widget Sources */, C10000000000000000000002 /* Widget Frameworks */, R10000000000000000000002 /* Widget Resources */,); buildRules = (); dependencies = (); name = NojimaWorkWidget; productName = NojimaWorkWidget; productReference = B10000000000000000000016 /* NojimaWorkWidget.appex */; productType = "com.apple.product-type.app-extension"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXContainerItemProxy section */
+		I10000000000000000000001 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = G10000000000000000000001 /* Project object */; proxyType = 1; remoteGlobalIDString = F10000000000000000000002; remoteInfo = NojimaWorkWidget; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		J10000000000000000000001 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = F10000000000000000000002 /* NojimaWorkWidget */; targetProxy = I10000000000000000000001 /* PBXContainerItemProxy */; };
+/* End PBXTargetDependency section */
+
+/* Begin PBXProject section */
+		G10000000000000000000001 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; TargetAttributes = {F10000000000000000000001 = {CreatedOnToolsVersion = 16.0; }; F10000000000000000000002 = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = G10000000000000000000002 /* Build configuration list for PBXProject "NojimaWork" */; compatibilityVersion = "Xcode 14.0"; developmentRegion = ja; hasScannedForEncodings = 0; knownRegions = (en, ja, Base,); mainGroup = D10000000000000000000001; productRefGroup = D10000000000000000000001; projectDirPath = ""; projectRoot = ""; targets = (F10000000000000000000001 /* NojimaWork */, F10000000000000000000002 /* NojimaWorkWidget */,); };
+/* End PBXProject section */
+
+/* Begin XCBuildConfiguration section */
+		H10000000000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; APP_BUNDLE_IDENTIFIER = jp.personal.nojimawork; APP_GROUP_IDENTIFIER = group.jp.personal.nojimawork; CLANG_ENABLE_MODULES = YES; CURRENT_PROJECT_VERSION = 1; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MARKETING_VERSION = 1.0.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; }; name = Debug; };
+		H10000000000000000000002 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; APP_BUNDLE_IDENTIFIER = jp.personal.nojimawork; APP_GROUP_IDENTIFIER = group.jp.personal.nojimawork; CLANG_ENABLE_MODULES = YES; CURRENT_PROJECT_VERSION = 1; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MARKETING_VERSION = 1.0.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; }; name = Release; };
+		H10000000000000000000003 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_ENTITLEMENTS = NojimaWork/NojimaWork.entitlements; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "ノジマワーク"; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities"; INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "シフトの明示的な取込・書出のためにカレンダーへアクセスします。"; INFOPLIST_KEY_NSMicrophoneUsageDescription = "接客の音声を端末上で文字起こしするためにマイクを使用します。音声は保存しません。"; INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "接客音声を端末上で文字起こしするために音声認識を使用します。"; INFOPLIST_KEY_NSFaceIDUsageDescription = "ノジマワークの個人メモを保護するために端末認証を使用します。"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER)"; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		H10000000000000000000004 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_ENTITLEMENTS = NojimaWork/NojimaWork.entitlements; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "ノジマワーク"; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities"; INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "シフトの明示的な取込・書出のためにカレンダーへアクセスします。"; INFOPLIST_KEY_NSMicrophoneUsageDescription = "接客の音声を端末上で文字起こしするためにマイクを使用します。音声は保存しません。"; INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "接客音声を端末上で文字起こしするために音声認識を使用します。"; INFOPLIST_KEY_NSFaceIDUsageDescription = "ノジマワークの個人メモを保護するために端末認証を使用します。"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER)"; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+		H10000000000000000000005 /* Widget Debug */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_ENTITLEMENTS = WidgetExtension/WidgetExtension.entitlements; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = WidgetExtension/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER).widget"; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		H10000000000000000000006 /* Widget Release */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_ENTITLEMENTS = WidgetExtension/WidgetExtension.entitlements; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = WidgetExtension/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER).widget"; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		G10000000000000000000002 /* Build configuration list for PBXProject "NojimaWork" */ = {isa = XCConfigurationList; buildConfigurations = (H10000000000000000000001 /* Debug */, H10000000000000000000002 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		G10000000000000000000003 /* Build configuration list for PBXNativeTarget "NojimaWork" */ = {isa = XCConfigurationList; buildConfigurations = (H10000000000000000000003 /* Debug */, H10000000000000000000004 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		G10000000000000000000004 /* Build configuration list for PBXNativeTarget "NojimaWorkWidget" */ = {isa = XCConfigurationList; buildConfigurations = (H10000000000000000000005 /* Widget Debug */, H10000000000000000000006 /* Widget Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = G10000000000000000000001 /* Project object */;
+}

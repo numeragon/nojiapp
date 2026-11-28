@@ -1,0 +1,13 @@
+.DS_Store
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.ipa
+*.xcarchive/
+*.mobileprovision
+*.p12
+AuthKey_*.p8
+.env
