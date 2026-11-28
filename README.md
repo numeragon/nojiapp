@@ -32,6 +32,8 @@ AI接客の開始前に送信内容を説明します。Geminiキー未設定・
 
 ウィジェット利用にはApp Group `group.jp.personal.nojimawork` が必要です。Xcodeで自分のTeamを設定し、このApp Groupを署名設定で有効にしてください。
 
+GitHub Actions／TestFlightの初回設定、必要なSecrets、トリガー方法は [`docs/testflight.md`](docs/testflight.md) を参照してください。
+
 ## 給与計算の確認例
 
 時給を1,200円に設定し、土曜11:00–20:30のシフトを休憩60分で登録した場合、勤務は510分、基本給10,200円、8時間超30分の割増150円です（交通費・深夜割増を除く）。給与は見込み額で、実際の給与明細との一致は保証しません。
