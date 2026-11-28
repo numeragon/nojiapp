@@ -45,6 +45,21 @@ jobs:
           echo "ASC_AUTH_KEY_PATH=$AUTH_KEY_PATH" >> "$GITHUB_ENV"
           xcodebuild -version
 
+      - name: Validate scheme and compile for Simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -list -project NojimaWork.xcodeproj
+          xcodebuild \
+            -project NojimaWork.xcodeproj \
+            -scheme NojimaWork \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            APP_BUNDLE_IDENTIFIER="$APP_BUNDLE_IDENTIFIER" \
+            APP_GROUP_IDENTIFIER="$APP_GROUP_IDENTIFIER" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
       - name: Archive and export signed IPA
         id: export-ipa
         shell: bash
@@ -72,7 +87,6 @@ jobs:
             -authenticationKeyPath "$ASC_AUTH_KEY_PATH" \
             -authenticationKeyID "$ASC_API_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_API_ISSUER_ID" \
-            APPLE_TEAM_ID="$APPLE_TEAM_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             APP_BUNDLE_IDENTIFIER="$APP_BUNDLE_IDENTIFIER" \
             APP_GROUP_IDENTIFIER="$APP_GROUP_IDENTIFIER" \
