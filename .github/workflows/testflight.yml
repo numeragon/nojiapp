@@ -52,7 +52,7 @@ jobs:
           xcodebuild -list -project NojimaWork.xcodeproj
           xcodebuild \
             -project NojimaWork.xcodeproj \
-            -scheme NojimaWork \
+            -scheme NojimaWork-CI \
             -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
             APP_BUNDLE_IDENTIFIER="$APP_BUNDLE_IDENTIFIER" \
@@ -79,7 +79,7 @@ jobs:
 
           xcodebuild archive \
             -project NojimaWork.xcodeproj \
-            -scheme NojimaWork \
+            -scheme NojimaWork-CI \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$ARCHIVE_PATH" \
