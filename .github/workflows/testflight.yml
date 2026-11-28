@@ -99,7 +99,23 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security list-keychains -d user -s "$KEYCHAIN_PATH"
           security default-keychain -d user -s "$KEYCHAIN_PATH"
-          security find-identity -v -p codesigning "$KEYCHAIN_PATH" | grep -q "Apple Distribution"
+          IDENTITY_LIST=$(security find-identity -v -p codesigning "$KEYCHAIN_PATH")
+          export IDENTITY_LIST
+          SIGNING_IDENTITY=$(python3 - <<'PY'
+          import os
+          import re
+          for line in os.environ["IDENTITY_LIST"].splitlines():
+              match = re.search(r'^\s*\d+\)\s+[0-9A-Fa-f]+\s+"([^"]+)"', line)
+              if match and any(kind in match.group(1) for kind in ("Apple Distribution", "iPhone Distribution", "iOS Distribution")):
+                  print(match.group(1))
+                  break
+          PY
+          )
+          if [[ -z "$SIGNING_IDENTITY" ]]; then
+            echo "No Apple Distribution signing identity was found in the imported P12." >&2
+            exit 1
+          fi
+          echo "SIGNING_IDENTITY=$SIGNING_IDENTITY" >> "$GITHUB_ENV"
 
           install_profile() {
             local secret_value="$1"
@@ -173,9 +189,10 @@ jobs:
             APP_GROUP_IDENTIFIER="$APP_GROUP_IDENTIFIER" \
             APP_PROFILE_UUID="$APP_PROFILE_UUID" \
             WIDGET_PROFILE_UUID="$WIDGET_PROFILE_UUID" \
+            SIGNING_IDENTITY="$SIGNING_IDENTITY" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             MARKETING_VERSION="$APP_MARKETING_VERSION" \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
+            CODE_SIGN_IDENTITY="$SIGNING_IDENTITY" \
             CODE_SIGN_STYLE=Manual
 
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
@@ -185,7 +202,6 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>export</string>
             <key>signingStyle</key><string>manual</string>
-            <key>signingCertificate</key><string>Apple Distribution</string>
             <key>teamID</key><string>${APPLE_TEAM_ID}</string>
             <key>provisioningProfiles</key><dict>
               <key>${APP_BUNDLE_IDENTIFIER}</key><string>${APP_PROFILE_UUID}</string>
@@ -205,8 +221,9 @@ jobs:
             APP_GROUP_IDENTIFIER="$APP_GROUP_IDENTIFIER" \
             APP_PROFILE_UUID="$APP_PROFILE_UUID" \
             WIDGET_PROFILE_UUID="$WIDGET_PROFILE_UUID" \
+            SIGNING_IDENTITY="$SIGNING_IDENTITY" \
             CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="Apple Distribution"
+            CODE_SIGN_IDENTITY="$SIGNING_IDENTITY"
 
           IPA_PATH=$(find "$EXPORT_PATH" -maxdepth 1 -name '*.ipa' -print -quit)
           if [[ -z "$IPA_PATH" ]]; then
