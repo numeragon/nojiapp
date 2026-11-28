@@ -2,7 +2,9 @@ import Foundation
 import WidgetKit
 
 enum WidgetDataStore {
-    static let appGroup = "group.jp.personal.nojimawork"
+    static var appGroup: String {
+        Bundle.main.object(forInfoDictionaryKey: "APP_GROUP_IDENTIFIER") as? String ?? "group.jp.personal.nojimawork"
+    }
     static let widgetKind = "NojimaTodayWidget"
 
     static func refresh(shifts: [Shift], settings: PaySettings?) {

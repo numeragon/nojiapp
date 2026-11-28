@@ -23,7 +23,8 @@ private struct NojimaWidgetProvider: TimelineProvider {
     }
 
     private func readEntry() -> NojimaWidgetEntry {
-        let defaults = UserDefaults(suiteName: "group.jp.personal.nojimawork")
+        let appGroup = Bundle.main.object(forInfoDictionaryKey: "APP_GROUP_IDENTIFIER") as? String ?? "group.jp.personal.nojimawork"
+        let defaults = UserDefaults(suiteName: appGroup)
         let dayFormatter = DateFormatter()
         dayFormatter.locale = Locale(identifier: "en_US_POSIX")
         dayFormatter.calendar = Calendar(identifier: .gregorian)
