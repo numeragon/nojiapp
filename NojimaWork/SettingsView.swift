@@ -1,6 +1,11 @@
 import SwiftUI
 import SwiftData
 
+private enum SettingsInput: Hashable {
+    case hourlyWage, breakThreshold, breakDuration, transport, monthlyGoal
+    case pointRate, installmentFeeRate, geminiModel, geminiKey
+}
+
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -12,6 +17,7 @@ struct SettingsView: View {
     @State private var hasGeminiKey = false
     @State private var geminiKeyMessage: String?
     @State private var saveError: String?
+    @FocusState private var focusedInput: SettingsInput?
 
     private let dayOptions = Array(1...31)
 
@@ -22,20 +28,10 @@ struct SettingsView: View {
         _breakDurationDraft = State(initialValue: settings.breakDurationMinutes.map(String.init) ?? "")
     }
 
-    private var isDraftSetupComplete: Bool {
-        (parseInteger(hourlyWageDraft) ?? 0) > 0 &&
-        (parseInteger(breakThresholdDraft) ?? 0) > 0 && parseInteger(breakDurationDraft) != nil &&
-        settings.closingDay != nil && settings.payday != nil &&
-        (settings.transportMode == "none" ||
-         (settings.transportMode == "perDay" && settings.transportPerDay != nil) ||
-         (settings.transportMode == "monthly" && settings.monthlyTransport != nil)) &&
-        settings.overtimeEnabled != nil && settings.lateNightEnabled != nil
-    }
-
     var body: some View {
         NavigationStack {
             Form {
-                if !isDraftSetupComplete {
+                if !settings.isInitialSetupComplete {
                     Section {
                         Label("初回設定が必要です", systemImage: "exclamationmark.circle.fill")
                             .font(.headline)
@@ -52,6 +48,7 @@ struct SettingsView: View {
                         Spacer()
                         TextField("未入力", text: $hourlyWageDraft)
                             .keyboardType(.numberPad)
+                            .focused($focusedInput, equals: .hourlyWage)
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 150)
                         Text("円")
@@ -72,6 +69,7 @@ struct SettingsView: View {
                         Spacer()
                         TextField("例: 360", text: $breakThresholdDraft)
                             .keyboardType(.numberPad)
+                            .focused($focusedInput, equals: .breakThreshold)
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 100)
                         Text("分超")
@@ -82,6 +80,7 @@ struct SettingsView: View {
                         Spacer()
                         TextField("例: 45", text: $breakDurationDraft)
                             .keyboardType(.numberPad)
+                            .focused($focusedInput, equals: .breakDuration)
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 100)
                         Text("分")
@@ -138,6 +137,7 @@ struct SettingsView: View {
                         Spacer()
                         TextField("任意", text: optionalInteger(\.monthlyGoal))
                             .keyboardType(.numberPad)
+                            .focused($focusedInput, equals: .monthlyGoal)
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 130)
                         Text("円")
@@ -150,14 +150,14 @@ struct SettingsView: View {
                         Text("ポイント付与率")
                         Spacer()
                         TextField("0", value: $settings.pointRatePercent, format: .number)
-                            .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(maxWidth: 100)
+                            .keyboardType(.numberPad).focused($focusedInput, equals: .pointRate).multilineTextAlignment(.trailing).frame(maxWidth: 100)
                         Text("%").foregroundStyle(.secondary)
                     }
                     HStack {
                         Text("分割手数料の試算率")
                         Spacer()
                         TextField("0", value: $settings.installmentFeeRatePercent, format: .number)
-                            .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(maxWidth: 100)
+                            .keyboardType(.numberPad).focused($focusedInput, equals: .installmentFeeRate).multilineTextAlignment(.trailing).frame(maxWidth: 100)
                         Text("%").foregroundStyle(.secondary)
                     }
                     Text("分割払いは概算です。実際の手数料・支払額は契約条件で異なります。")
@@ -184,9 +184,11 @@ struct SettingsView: View {
 
                 Section("Gemini API（任意）") {
                     TextField("モデル名", text: $settings.geminiModel)
+                        .focused($focusedInput, equals: .geminiModel)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     SecureField("新しいAPIキー", text: $geminiKeyDraft)
+                        .focused($focusedInput, equals: .geminiKey)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     HStack {
@@ -239,15 +241,21 @@ struct SettingsView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     if settings.isInitialSetupComplete {
                         Button("閉じる") {
+                            focusedInput = nil
                             if persistDrafts() { dismiss() }
                         }
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("保存") {
+                        focusedInput = nil
                         if persistDrafts(), settings.isInitialSetupComplete { dismiss() }
                     }
                     .fontWeight(.semibold)
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("完了") { focusedInput = nil }
                 }
             }
         }
@@ -297,6 +305,7 @@ struct SettingsView: View {
             Spacer()
             TextField("未入力", text: optionalInteger(keyPath))
                 .keyboardType(.numberPad)
+                .focused($focusedInput, equals: .transport)
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 130)
             Text("円")
