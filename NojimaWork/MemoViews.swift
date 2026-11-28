@@ -30,6 +30,7 @@ struct MemoHomeView: View {
     @State private var searchText = ""
     @State private var activeEditor: MemoEditorRoute?
     let openSettings: () -> Void
+    @Binding var shouldOpenDailyReport: Bool
 
     private var visibleCustomers: [CustomerMemo] {
         customerMemos.filter { memo in
@@ -97,6 +98,15 @@ struct MemoHomeView: View {
             case .templateManager: MemoTemplateManagerView()
             }
         }
+        .onAppear { presentDailyReportIfRequested() }
+        .onChange(of: shouldOpenDailyReport) { _, _ in presentDailyReportIfRequested() }
+    }
+
+    private func presentDailyReportIfRequested() {
+        guard shouldOpenDailyReport else { return }
+        mode = "お客様"
+        activeEditor = .dailyReport
+        shouldOpenDailyReport = false
     }
 
     private var customerList: some View {
@@ -431,9 +441,11 @@ private struct FreeMemoDetailView: View {
 }
 
 private struct DailyReportDraftView: View {
+    @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \CustomerMemo.createdAt, order: .reverse) private var customers: [CustomerMemo]
     @Query(sort: \FreeMemo.updatedAt, order: .reverse) private var freeMemos: [FreeMemo]
+    @Query(sort: \Shift.end, order: .reverse) private var shifts: [Shift]
     @State private var didCopy = false
 
     private var todayCompleted: [CustomerMemo] {
@@ -471,6 +483,10 @@ private struct DailyReportDraftView: View {
                 .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
                 Button {
                     UIPasteboard.general.string = draft
+                    if let shift = shifts.first(where: { Calendar.current.isDateInToday($0.date) }) {
+                        shift.reportWrittenAt = .now
+                        try? modelContext.save()
+                    }
                     didCopy = true
                 } label: {
                     Label(didCopy ? "コピーしました" : "日報下書きをコピー", systemImage: didCopy ? "checkmark" : "doc.on.doc")

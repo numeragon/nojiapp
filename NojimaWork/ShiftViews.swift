@@ -52,6 +52,7 @@ private struct ShiftCalendarView: View {
     @Query(sort: \Shift.date) private var shifts: [Shift]
     @Query(sort: \ShiftTemplate.weekday) private var templates: [ShiftTemplate]
     @Query private var paySettings: [PaySettings]
+    @Query private var calendarTombstones: [CalendarSyncTombstone]
 
     @State private var selectedMonth = Calendar.current.startOfMonth(for: .now)
     @State private var selectedDate = Calendar.current.startOfDay(for: .now)
@@ -244,24 +245,14 @@ private struct ShiftCalendarView: View {
     private var platformActions: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("端末連携", systemImage: "calendar.badge.clock").font(.headline)
-            HStack(spacing: 10) {
-                Button {
-                    Task { await syncCalendar(importing: true) }
-                } label: {
-                    Label("カレンダー取込", systemImage: "calendar.badge.plus")
-                        .frame(maxWidth: .infinity, minHeight: 56)
-                }
-                .buttonStyle(.bordered)
-                .disabled(isPlatformTaskRunning)
-                Button {
-                    Task { await syncCalendar(importing: false) }
-                } label: {
-                    Label("カレンダー書出", systemImage: "square.and.arrow.up.on.square")
-                        .frame(maxWidth: .infinity, minHeight: 56)
-                }
-                .buttonStyle(.bordered)
-                .disabled(isPlatformTaskRunning)
+            Button {
+                Task { await syncCalendar() }
+            } label: {
+                Label("今すぐ同期", systemImage: "arrow.triangle.2.circlepath.calendar")
+                    .frame(maxWidth: .infinity, minHeight: 56)
             }
+            .buttonStyle(.borderedProminent)
+            .disabled(isPlatformTaskRunning)
             Button {
                 Task { await updateNotifications() }
             } label: {
@@ -276,7 +267,7 @@ private struct ShiftCalendarView: View {
             if let notificationMessage {
                 Text(notificationMessage).font(.caption).foregroundStyle(.secondary)
             }
-            Text("カレンダーの取込・書出は手動操作のみです。双方向の自動同期はしません。")
+            Text("自動同期をONにすると、シフトと「バイト先」カレンダーを双方向に同期します。")
                 .font(.caption2).foregroundStyle(.tertiary)
         }
         .padding(16)
@@ -311,7 +302,7 @@ private struct ShiftCalendarView: View {
                             activeRoute = .editor(date, shift)
                         }
                         Button("翌週へコピー", systemImage: "doc.on.doc") { copyToNextWeek(shift) }
-                        Button("削除", systemImage: "trash", role: .destructive) { modelContext.delete(shift) }
+                        Button("削除", systemImage: "trash", role: .destructive) { deleteShift(shift) }
                     } label: {
                         Image(systemName: "ellipsis.circle.fill").font(.title2).foregroundStyle(.secondary)
                     }
@@ -341,6 +332,15 @@ private struct ShiftCalendarView: View {
         shifts.filter { Calendar.current.isDate($0.date, inSameDayAs: date) }.sorted { $0.start < $1.start }
     }
 
+    private func deleteShift(_ shift: Shift) {
+        if shift.calendarEventIdentifier != nil || shift.calendarEventExternalIdentifier != nil {
+            modelContext.insert(CalendarSyncTombstone(eventIdentifier: shift.calendarEventIdentifier,
+                                                       externalIdentifier: shift.calendarEventExternalIdentifier))
+        }
+        modelContext.delete(shift)
+        try? modelContext.save()
+    }
+
     private func hasActualDifference(_ shift: Shift) -> Bool {
         (shift.actualStart.map { abs($0.timeIntervalSince(shift.start)) >= 60 } ?? false) ||
         (shift.actualEnd.map { abs($0.timeIntervalSince(shift.end)) >= 60 } ?? false)
@@ -365,22 +365,19 @@ private struct ShiftCalendarView: View {
     }
 
     @MainActor
-    private func syncCalendar(importing: Bool) async {
-        guard let interval = Calendar.current.dateInterval(of: .month, for: selectedMonth) else { return }
-        let end = Calendar.current.date(byAdding: .day, value: -1, to: interval.end) ?? interval.end
+    private func syncCalendar() async {
+        guard settings?.calendarAutoSyncEnabled == true else {
+            calendarMessage = "設定でカレンダーの自動同期をONにしてください。"
+            return
+        }
         isPlatformTaskRunning = true
         defer { isPlatformTaskRunning = false }
         do {
-            let count: Int
-            if importing {
-                count = try await CalendarSyncService.importShifts(from: interval.start, through: end,
-                                                                   shifts: shifts, settings: settings,
-                                                                   modelContext: modelContext)
-                calendarMessage = "\(count)件を取り込みました。同日同時刻の予定はスキップしました。"
-            } else {
-                count = try await CalendarSyncService.exportShifts(from: interval.start, through: end, shifts: shifts)
-                calendarMessage = "\(count)件を「バイト先」カレンダーへ書き出しました。"
-            }
+            let summary = try await CalendarSyncService.synchronize(shifts: shifts, tombstones: calendarTombstones,
+                                                                    settings: settings, modelContext: modelContext)
+            calendarMessage = summary.message
+            settings?.calendarLastSyncedAt = .now
+            try modelContext.save()
         } catch {
             calendarMessage = error.localizedDescription
         }
@@ -499,7 +496,12 @@ private struct ShiftEditorView: View {
                 if let shift {
                     Section {
                         Button("シフトを削除", role: .destructive) {
+                            if shift.calendarEventIdentifier != nil || shift.calendarEventExternalIdentifier != nil {
+                                modelContext.insert(CalendarSyncTombstone(eventIdentifier: shift.calendarEventIdentifier,
+                                                                           externalIdentifier: shift.calendarEventExternalIdentifier))
+                            }
                             modelContext.delete(shift)
+                            try? modelContext.save()
                             dismiss()
                         }
                     }
@@ -527,6 +529,7 @@ private struct ShiftEditorView: View {
             shift.breakMinutes = max(0, breakMinutes)
             shift.kind = kind
             shift.note = note
+            shift.modifiedAt = .now
             shift.actualStart = actualStart.map { combine(day: day, time: $0) }
             shift.actualEnd = actualEnd.map { combine(day: day, time: $0) }
         } else {

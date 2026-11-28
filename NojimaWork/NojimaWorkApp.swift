@@ -18,7 +18,8 @@ struct NojimaWorkApp: App {
             CalcRow.self,
             Phrase.self,
             PresetAmount.self,
-            ShiftTemplate.self
+            ShiftTemplate.self,
+            CalendarSyncTombstone.self
         ])
     }
 }

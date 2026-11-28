@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import LocalAuthentication
+import EventKit
 
 private enum AppTab: Hashable {
     case today, shifts, memos, calculator, salesAI
@@ -20,6 +21,7 @@ struct RootView: View {
     @Query private var phrases: [Phrase]
     @Query private var memoTemplates: [MemoTemplate]
     @Query private var shifts: [Shift]
+    @Query private var calendarTombstones: [CalendarSyncTombstone]
 
     @State private var selectedTab: AppTab = .today
     @State private var activeSheet: RootSheet?
@@ -28,6 +30,9 @@ struct RootView: View {
     @State private var hasBootstrapped = false
     @State private var lockMessage: String?
     @State private var shiftShowsPayroll = false
+    @State private var shouldOpenDailyReport = false
+    @State private var isCalendarSyncing = false
+    @State private var calendarSyncError: String?
     @AppStorage("didSeedShiftTemplates") private var didSeedShiftTemplates = false
     @AppStorage("didSeedOfflinePhrases") private var didSeedOfflinePhrases = false
     @AppStorage("didSeedMemoTemplates") private var didSeedMemoTemplates = false
@@ -38,6 +43,11 @@ struct RootView: View {
             "\($0.id)-\($0.start.timeIntervalSince1970)-\($0.end.timeIntervalSince1970)-\($0.breakMinutes)-\($0.actualStart?.timeIntervalSince1970 ?? 0)-\($0.actualEnd?.timeIntervalSince1970 ?? 0)"
         }.joined(separator: "|")
         return "\(settings?.hourlyWage ?? 0)-\(settings?.closingDay ?? 0)-\(settings?.transportMode ?? "")-\(settings?.transportPerDay ?? 0)-\(settings?.monthlyTransport ?? 0)-\(settings?.overtimeEnabled ?? false)-\(settings?.lateNightEnabled ?? false)-\(settings?.roundingMode ?? "")-\(settings?.breakThresholdMinutes ?? 0)-\(settings?.breakDurationMinutes ?? 0)-\(shiftData)"
+    }
+    private var calendarSyncSignature: String {
+        shifts.sorted { $0.id.uuidString < $1.id.uuidString }.map {
+            "\($0.id)-\($0.date.timeIntervalSince1970)-\($0.start.timeIntervalSince1970)-\($0.end.timeIntervalSince1970)-\($0.breakMinutes)-\($0.kind)-\($0.note)"
+        }.joined(separator: "|") + "-t\(calendarTombstones.count)"
     }
 
     var body: some View {
@@ -53,6 +63,10 @@ struct RootView: View {
                         openShiftCalendar: {
                             shiftShowsPayroll = false
                             selectedTab = .shifts
+                        },
+                        openDailyReport: {
+                            selectedTab = .memos
+                            shouldOpenDailyReport = true
                         }
                     )
                 }
@@ -66,7 +80,7 @@ struct RootView: View {
                 .tag(AppTab.shifts)
 
                 NavigationStack {
-                    MemoHomeView(openSettings: { activeSheet = .settings })
+                    MemoHomeView(openSettings: { activeSheet = .settings }, shouldOpenDailyReport: $shouldOpenDailyReport)
                 }
                 .tabItem { Label("メモ", systemImage: "note.text") }
                 .tag(AppTab.memos)
@@ -131,6 +145,9 @@ struct RootView: View {
             archiveExpiredCustomerMemos()
             WidgetDataStore.refresh(shifts: shifts, settings: settings)
             hasBootstrapped = true
+            if settings?.isInitialSetupComplete == true, settings?.calendarAutoSyncEnabled == true {
+                await synchronizeCalendar()
+            }
         }
         .task(id: hasBootstrapped) {
             guard hasBootstrapped else { return }
@@ -144,7 +161,7 @@ struct RootView: View {
             switch route {
             case .settings:
                 if let settings {
-                    SettingsView(settings: settings)
+                    SettingsView(settings: settings, calendarSyncMessage: calendarSyncError)
                         .presentationDetents([.large])
                         .presentationDragIndicator(settings.isInitialSetupComplete ? .visible : .hidden)
                         .interactiveDismissDisabled(!settings.isInitialSetupComplete)
@@ -156,19 +173,39 @@ struct RootView: View {
             }
         }
         .onChange(of: scenePhase) { oldPhase, newPhase in
-            guard hasBootstrapped, settings?.isInitialSetupComplete == true,
-                  settings?.appLockEnabled == true else { return }
-            if newPhase == .background {
-                isLocked = true
-            } else if newPhase == .active, oldPhase == .background {
-                Task { await authenticateAndUnlock() }
+            if hasBootstrapped, settings?.appLockEnabled == true {
+                if newPhase == .background {
+                    isLocked = true
+                } else if newPhase == .active, oldPhase == .background {
+                    Task { await authenticateAndUnlock() }
+                }
             }
+            if hasBootstrapped, newPhase == .active, settings?.isInitialSetupComplete == true,
+               settings?.calendarAutoSyncEnabled == true {
+                Task { await synchronizeCalendar() }
+            }
+        }
+        .onChange(of: settings?.isInitialSetupComplete) { _, isComplete in
+            guard hasBootstrapped, isComplete == true, settings?.calendarAutoSyncEnabled == true else { return }
+            Task { await synchronizeCalendar() }
         }
         .onChange(of: settings?.appLockEnabled) { _, enabled in
             if enabled == false { isLocked = false }
         }
         .onChange(of: widgetSignature) { _, _ in
             WidgetDataStore.refresh(shifts: shifts, settings: settings)
+        }
+        .task(id: "\(hasBootstrapped)-\(settings?.isInitialSetupComplete ?? false)-\(settings?.calendarAutoSyncEnabled ?? false)-\(calendarSyncSignature)") {
+            guard hasBootstrapped, settings?.isInitialSetupComplete == true,
+                  settings?.calendarAutoSyncEnabled == true else { return }
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            guard !Task.isCancelled else { return }
+            await synchronizeCalendar()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
+            guard hasBootstrapped, settings?.isInitialSetupComplete == true,
+                  settings?.calendarAutoSyncEnabled == true else { return }
+            Task { await synchronizeCalendar() }
         }
     }
 
@@ -197,6 +234,25 @@ struct RootView: View {
             }
         } catch {
             lockMessage = "認証できませんでした。もう一度お試しください。"
+        }
+    }
+
+    @MainActor
+    private func synchronizeCalendar() async {
+        guard !isCalendarSyncing, settings?.isInitialSetupComplete == true,
+              settings?.calendarAutoSyncEnabled == true else { return }
+        isCalendarSyncing = true
+        defer { isCalendarSyncing = false }
+        do {
+            _ = try await CalendarSyncService.synchronize(shifts: shifts, tombstones: calendarTombstones,
+                                                         settings: settings, modelContext: modelContext)
+            settings?.calendarLastSyncedAt = .now
+            calendarSyncError = nil
+            try modelContext.save()
+        } catch CalendarSyncService.CalendarSyncError.syncInProgress {
+            return
+        } catch {
+            calendarSyncError = error.localizedDescription
         }
     }
 

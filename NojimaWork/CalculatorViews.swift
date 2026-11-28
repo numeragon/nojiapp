@@ -119,17 +119,16 @@ struct CalculatorHomeView: View {
 
     private var controls: some View {
         VStack(spacing: 10) {
-            HStack {
-                Toggle("税込表示", isOn: $taxIncluded).labelsHidden()
-                Text("税込表示").font(.subheadline)
-                Picker("税率", selection: $taxRate) {
-                    Text("10%").tag(10)
-                    Text("軽減8%").tag(8)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    taxControls
+                    Spacer(minLength: 8)
+                    presetButton
                 }
-                .pickerStyle(.segmented).frame(maxWidth: 230)
-                Spacer()
-                Button { activeRoute = .preset } label: { Label("金額プリセット", systemImage: "bookmark") }
-                    .buttonStyle(.bordered)
+                VStack(alignment: .leading, spacing: 8) {
+                    taxControls
+                    presetButton
+                }
             }
             if !presets.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -159,6 +158,23 @@ struct CalculatorHomeView: View {
         }
         .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 8)
         .background(Color(uiColor: .secondarySystemGroupedBackground))
+    }
+
+    private var taxControls: some View {
+        HStack(spacing: 8) {
+            Toggle("税込表示", isOn: $taxIncluded).labelsHidden()
+            Text("税込表示").font(.subheadline)
+            Picker("税率", selection: $taxRate) {
+                Text("10%").tag(10)
+                Text("軽減8%").tag(8)
+            }
+            .pickerStyle(.segmented).frame(maxWidth: 230)
+        }
+    }
+
+    private var presetButton: some View {
+        Button { activeRoute = .preset } label: { Label("金額プリセット", systemImage: "bookmark") }
+            .buttonStyle(.bordered)
     }
 
     private func columnCard(_ column: CalcColumn) -> some View {

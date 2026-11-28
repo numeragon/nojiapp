@@ -13,7 +13,11 @@ final class Shift {
     var actualStart: Date?
     var actualEnd: Date?
     var bagCheckedAt: Date?
+    var reportWrittenAt: Date?
     var source: String
+    var modifiedAt: Date?
+    var calendarEventIdentifier: String?
+    var calendarEventExternalIdentifier: String?
 
     init(date: Date, start: Date, end: Date, breakMinutes: Int = 0,
          kind: String = "通常", note: String = "", source: String = "手入力") {
@@ -25,7 +29,11 @@ final class Shift {
         self.kind = kind
         self.note = note
         self.bagCheckedAt = nil
+        self.reportWrittenAt = nil
         self.source = source
+        self.modifiedAt = .now
+        self.calendarEventIdentifier = nil
+        self.calendarEventExternalIdentifier = nil
     }
 }
 
@@ -56,6 +64,8 @@ final class PaySettings {
     var weekdayDepartureReminderMinute: Int
     var previousNightNotificationMinute: Int
     var weatherNote: String
+    var calendarAutoSyncEnabled: Bool = true
+    var calendarLastSyncedAt: Date?
 
     init() {
         self.id = UUID()
@@ -256,5 +266,20 @@ final class ShiftTemplate {
         self.weekday = weekday
         self.startMinute = startMinute
         self.endMinute = endMinute
+    }
+}
+
+@Model
+final class CalendarSyncTombstone {
+    @Attribute(.unique) var id: UUID
+    var eventIdentifier: String?
+    var externalIdentifier: String?
+    var createdAt: Date
+
+    init(eventIdentifier: String?, externalIdentifier: String?) {
+        self.id = UUID()
+        self.eventIdentifier = eventIdentifier
+        self.externalIdentifier = externalIdentifier
+        self.createdAt = .now
     }
 }

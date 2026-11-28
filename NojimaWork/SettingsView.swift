@@ -10,6 +10,7 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Bindable var settings: PaySettings
+    let calendarSyncMessage: String?
     @State private var hourlyWageDraft = ""
     @State private var breakThresholdDraft = ""
     @State private var breakDurationDraft = ""
@@ -21,8 +22,9 @@ struct SettingsView: View {
 
     private let dayOptions = Array(1...31)
 
-    init(settings: PaySettings) {
+    init(settings: PaySettings, calendarSyncMessage: String? = nil) {
         self.settings = settings
+        self.calendarSyncMessage = calendarSyncMessage
         _hourlyWageDraft = State(initialValue: settings.hourlyWage.map(String.init) ?? "")
         _breakThresholdDraft = State(initialValue: settings.breakThresholdMinutes.map(String.init) ?? "")
         _breakDurationDraft = State(initialValue: settings.breakDurationMinutes.map(String.init) ?? "")
@@ -129,6 +131,22 @@ struct SettingsView: View {
                     Text("完了から24時間後にアーカイブし、設定日数後に削除します。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+
+                Section("カレンダー同期") {
+                    Toggle("「バイト先」カレンダーと自動同期", isOn: $settings.calendarAutoSyncEnabled)
+                    Text("シフトの追加・編集・削除はカレンダーアプリへ反映されます。カレンダー側の変更も、アプリ起動中は自動で取り込み、アプリ復帰時にも確認します。")
+                        .font(.caption).foregroundStyle(.secondary)
+                    if let lastSyncedAt = settings.calendarLastSyncedAt {
+                        LabeledContent("最終同期", value: lastSyncedAt.formatted(date: .abbreviated, time: .shortened))
+                    } else {
+                        Text("初回同期時にカレンダーへのアクセス許可が必要です。")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let calendarSyncMessage {
+                        Label(calendarSyncMessage, systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption).foregroundStyle(.orange)
+                    }
                 }
 
                 Section("目標") {

@@ -11,6 +11,7 @@ struct DashboardView: View {
     let openSettings: () -> Void
     let openPayroll: () -> Void
     let openShiftCalendar: () -> Void
+    let openDailyReport: () -> Void
 
     private var settings: PaySettings? { paySettings.first }
     private var todayShifts: [Shift] {
@@ -27,51 +28,38 @@ struct DashboardView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(Date.now.formatted(.dateTime.year().month().day().weekday(.wide)))
-                        .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-                    Text("今日の予定").font(.largeTitle.bold())
-                }
+        GeometryReader { geometry in
+            ScrollView {
+                Group {
+                    if geometry.size.width >= 850 {
+                        HStack(alignment: .top, spacing: 18) {
+                            VStack(alignment: .leading, spacing: 16) {
+                                dashboardHeader
+                                scheduleContent
+                            }
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
 
-                if let shift = todayShifts.first {
-                    shiftCard(shift)
-                    departureCard(for: shift)
-                    checklistCard(shift)
-                } else {
-                    card {
-                        Label("今日のシフト", systemImage: "calendar")
-                            .font(.headline)
-                        Text("今日はシフトが登録されていません")
-                            .foregroundStyle(.secondary)
-                        Text("シフトタブから追加、またはテンプレートでまとめて登録できます。")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                        Button("シフトを開く", action: openShiftCalendar)
-                            .buttonStyle(.borderedProminent).frame(minHeight: 48)
+                            VStack(spacing: 16) {
+                                customerCard
+                                payrollCard
+                                settingsButton
+                            }
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: 16) {
+                            dashboardHeader
+                            scheduleContent
+                            customerCard
+                            payrollCard
+                            settingsButton
+                        }
                     }
                 }
-
-                customerCard
-                payrollCard
-
-                Link(destination: URL(string: "tel:0449781611")!) {
-                    Label("ノジマ 川崎水沢店へ電話　044-978-1611", systemImage: "phone.fill")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 58)
-                }
-                .buttonStyle(.bordered)
-                .tint(.blue)
-
-                Button(action: openSettings) {
-                    Label("給与・勤務設定", systemImage: "gearshape")
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                }
-                .buttonStyle(.bordered)
+                .padding(18)
+                .frame(maxWidth: 1200)
+                .frame(maxWidth: .infinity)
             }
-            .padding(18)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle("今日")
@@ -84,6 +72,43 @@ struct DashboardView: View {
         }
     }
 
+    private var dashboardHeader: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(Date.now.formatted(.dateTime.year().month().day().weekday(.wide)))
+                .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            Text("今日の予定").font(.largeTitle.bold())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var scheduleContent: some View {
+        if let shift = todayShifts.first {
+            shiftCard(shift)
+            departureCard(for: shift)
+            checklistCard(shift, openDailyReport: openDailyReport)
+        } else {
+            card {
+                Label("今日のシフト", systemImage: "calendar")
+                    .font(.headline)
+                Text("今日はシフトが登録されていません")
+                    .foregroundStyle(.secondary)
+                Text("シフトタブから追加、またはテンプレートでまとめて登録できます。")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Button("シフトを開く", action: openShiftCalendar)
+                    .buttonStyle(.borderedProminent).frame(minHeight: 48)
+            }
+        }
+    }
+
+    private var settingsButton: some View {
+        Button(action: openSettings) {
+            Label("給与・勤務設定", systemImage: "gearshape")
+                .frame(maxWidth: .infinity, minHeight: 50)
+        }
+        .buttonStyle(.bordered)
+    }
+
     private func shiftCard(_ shift: Shift) -> some View {
         card {
             HStack {
@@ -94,6 +119,8 @@ struct DashboardView: View {
             }
             Text("\(AppFormat.dateTime(shift.start)) – \(AppFormat.dateTime(shift.end))")
                 .font(.largeTitle.bold().monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
             HStack(spacing: 6) {
                 Image(systemName: "clock.badge.checkmark")
                 Text("到着目標　\(shift.start.addingTimeInterval(-15 * 60).formatted(date: .omitted, time: .shortened))（開始15分前）")
@@ -115,6 +142,8 @@ struct DashboardView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(departure.formatted(date: .omitted, time: .shortened))
                         .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Text(holiday ? "自宅発・約30分" : "学校発・約80分")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
@@ -131,7 +160,7 @@ struct DashboardView: View {
         }
     }
 
-    private func checklistCard(_ shift: Shift) -> some View {
+    private func checklistCard(_ shift: Shift, openDailyReport: @escaping () -> Void) -> some View {
         card {
             Label("勤務チェック", systemImage: "checklist").font(.headline)
             Button {
@@ -144,31 +173,16 @@ struct DashboardView: View {
             }
             .buttonStyle(.bordered)
 
-            HStack(spacing: 10) {
-                Button {
-                    if shift.actualStart == nil { shift.actualStart = .now }
-                    try? modelContext.save()
-                } label: {
-                    Label(shift.actualStart.map { "出勤 \(AppFormat.dateTime($0))" } ?? "出勤打刻",
-                          systemImage: shift.actualStart == nil ? "play.fill" : "checkmark.circle.fill")
-                        .frame(maxWidth: .infinity, minHeight: 56)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(shift.actualStart != nil)
-
-                Button {
-                    if shift.actualEnd == nil { shift.actualEnd = .now }
-                    try? modelContext.save()
-                } label: {
-                    Label(shift.actualEnd.map { "退勤 \(AppFormat.dateTime($0))" } ?? "退勤打刻",
-                          systemImage: shift.actualEnd == nil ? "stop.fill" : "checkmark.circle.fill")
-                        .frame(maxWidth: .infinity, minHeight: 56)
-                }
-                .buttonStyle(.bordered)
-                .disabled(shift.actualEnd != nil)
+            Button(action: openDailyReport) {
+                Label("退勤時に日報を書く", systemImage: "doc.text")
+                    .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
             }
-            Text("打刻時刻はシフトの実績として保存されます。")
-                .font(.caption).foregroundStyle(.secondary)
+            .buttonStyle(.borderedProminent)
+            if let writtenAt = shift.reportWrittenAt {
+                Label("日報記入済み \(AppFormat.dateTime(writtenAt))", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline).foregroundStyle(.green)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
         }
     }
 
