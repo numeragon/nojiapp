@@ -5,16 +5,37 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Bindable var settings: PaySettings
+    @State private var hourlyWageDraft = ""
+    @State private var breakThresholdDraft = ""
+    @State private var breakDurationDraft = ""
     @State private var geminiKeyDraft = ""
     @State private var hasGeminiKey = false
     @State private var geminiKeyMessage: String?
+    @State private var saveError: String?
 
     private let dayOptions = Array(1...31)
+
+    init(settings: PaySettings) {
+        self.settings = settings
+        _hourlyWageDraft = State(initialValue: settings.hourlyWage.map(String.init) ?? "")
+        _breakThresholdDraft = State(initialValue: settings.breakThresholdMinutes.map(String.init) ?? "")
+        _breakDurationDraft = State(initialValue: settings.breakDurationMinutes.map(String.init) ?? "")
+    }
+
+    private var isDraftSetupComplete: Bool {
+        (parseInteger(hourlyWageDraft) ?? 0) > 0 &&
+        (parseInteger(breakThresholdDraft) ?? 0) > 0 && parseInteger(breakDurationDraft) != nil &&
+        settings.closingDay != nil && settings.payday != nil &&
+        (settings.transportMode == "none" ||
+         (settings.transportMode == "perDay" && settings.transportPerDay != nil) ||
+         (settings.transportMode == "monthly" && settings.monthlyTransport != nil)) &&
+        settings.overtimeEnabled != nil && settings.lateNightEnabled != nil
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                if !settings.isInitialSetupComplete {
+                if !isDraftSetupComplete {
                     Section {
                         Label("初回設定が必要です", systemImage: "exclamationmark.circle.fill")
                             .font(.headline)
@@ -29,7 +50,7 @@ struct SettingsView: View {
                     HStack {
                         Text("時給")
                         Spacer()
-                        TextField("未入力", text: optionalInteger(\.hourlyWage))
+                        TextField("未入力", text: $hourlyWageDraft)
                             .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 150)
@@ -49,7 +70,7 @@ struct SettingsView: View {
                     HStack {
                         Text("休憩開始の勤務時間")
                         Spacer()
-                        TextField("例: 360", text: optionalInteger(\.breakThresholdMinutes))
+                        TextField("例: 360", text: $breakThresholdDraft)
                             .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 100)
@@ -59,7 +80,7 @@ struct SettingsView: View {
                     HStack {
                         Text("休憩時間")
                         Spacer()
-                        TextField("例: 45", text: optionalInteger(\.breakDurationMinutes))
+                        TextField("例: 45", text: $breakDurationDraft)
                             .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 100)
@@ -199,11 +220,14 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    setupRow("時給", isComplete: settings.hourlyWage != nil && settings.hourlyWage! > 0)
-                    setupRow("休憩ルール", isComplete: settings.breakThresholdMinutes != nil && (settings.breakThresholdMinutes ?? 0) > 0 && settings.breakDurationMinutes != nil)
+                    setupRow("時給", isComplete: (parseInteger(hourlyWageDraft) ?? 0) > 0)
+                    setupRow("休憩ルール", isComplete: (parseInteger(breakThresholdDraft) ?? 0) > 0 && parseInteger(breakDurationDraft) != nil)
                     setupRow("締め日・給料日", isComplete: settings.closingDay != nil && settings.payday != nil)
                     setupRow("交通費", isComplete: settings.transportMode == "none" || (settings.transportMode == "perDay" && settings.transportPerDay != nil) || (settings.transportMode == "monthly" && settings.monthlyTransport != nil))
                     setupRow("割増のON/OFF", isComplete: settings.overtimeEnabled != nil && settings.lateNightEnabled != nil)
+                    if let saveError {
+                        Text(saveError).font(.caption).foregroundStyle(.red)
+                    }
                 } header: {
                     Text("初回設定の確認")
                 }
@@ -214,13 +238,14 @@ struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     if settings.isInitialSetupComplete {
-                        Button("閉じる") { dismiss() }
+                        Button("閉じる") {
+                            if persistDrafts() { dismiss() }
+                        }
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("保存") {
-                        try? modelContext.save()
-                        if settings.isInitialSetupComplete { dismiss() }
+                        if persistDrafts(), settings.isInitialSetupComplete { dismiss() }
                     }
                     .fontWeight(.semibold)
                 }
@@ -236,6 +261,25 @@ struct SettingsView: View {
                 settings[keyPath: keyPath] = digits.isEmpty ? nil : Int(digits)
             }
         )
+    }
+
+    private func parseInteger(_ text: String) -> Int? {
+        let digits = text.filter(\.isNumber)
+        return digits.isEmpty ? nil : Int(digits)
+    }
+
+    private func persistDrafts() -> Bool {
+        settings.hourlyWage = parseInteger(hourlyWageDraft)
+        settings.breakThresholdMinutes = parseInteger(breakThresholdDraft)
+        settings.breakDurationMinutes = parseInteger(breakDurationDraft)
+        do {
+            try modelContext.save()
+            saveError = nil
+            return true
+        } catch {
+            saveError = "設定を保存できませんでした。もう一度お試しください。"
+            return false
+        }
     }
 
     private func dayPicker(_ title: String, selection: Binding<Int?>) -> some View {

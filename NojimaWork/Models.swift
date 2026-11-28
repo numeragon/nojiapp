@@ -86,13 +86,15 @@ final class PaySettings {
     }
 
     var isInitialSetupComplete: Bool {
-        hourlyWage != nil && hourlyWage! > 0 &&
-        breakThresholdMinutes != nil && breakThresholdMinutes! > 0 && breakDurationMinutes != nil &&
-        closingDay != nil && payday != nil &&
-        (transportMode == "none" ||
-         (transportMode == "perDay" && transportPerDay != nil) ||
-         (transportMode == "monthly" && monthlyTransport != nil)) &&
-        overtimeEnabled != nil && lateNightEnabled != nil
+        guard let hourlyWage, hourlyWage > 0,
+              let breakThresholdMinutes, breakThresholdMinutes > 0,
+              breakDurationMinutes != nil,
+              closingDay != nil, payday != nil,
+              overtimeEnabled != nil, lateNightEnabled != nil else { return false }
+        if transportMode == "none" { return true }
+        if transportMode == "perDay" { return transportPerDay != nil }
+        if transportMode == "monthly" { return monthlyTransport != nil }
+        return false
     }
 }
 
