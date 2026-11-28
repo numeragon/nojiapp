@@ -120,6 +120,7 @@ jobs:
             APP_GROUP_IDENTIFIER="$APP_GROUP_IDENTIFIER" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             MARKETING_VERSION="$APP_MARKETING_VERSION" \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
             CODE_SIGN_STYLE=Automatic
 
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
@@ -129,6 +130,7 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>export</string>
             <key>signingStyle</key><string>automatic</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
             <key>teamID</key><string>${APPLE_TEAM_ID}</string>
             <key>uploadSymbols</key><true/>
           </dict></plist>
