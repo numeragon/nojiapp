@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build-and-upload:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -163,9 +163,12 @@ jobs:
           retention-days: 14
 
       - name: Upload build to TestFlight
-        uses: apple-actions/upload-testflight-build@v1
-        with:
-          app-path: ${{ steps.export-ipa.outputs.ipa_path }}
-          issuer-id: ${{ secrets.ASC_API_ISSUER_ID }}
-          api-key-id: ${{ secrets.ASC_API_KEY_ID }}
-          api-private-key: ${{ secrets.ASC_API_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun altool --output-format xml \
+            --upload-app \
+            --file "${{ steps.export-ipa.outputs.ipa_path }}" \
+            --type ios \
+            --apiKey "$ASC_API_KEY_ID" \
+            --apiIssuer "$ASC_API_ISSUER_ID"
