@@ -5,8 +5,6 @@ enum WidgetDataStore {
     static var appGroup: String {
         Bundle.main.object(forInfoDictionaryKey: "APP_GROUP_IDENTIFIER") as? String ?? "group.jp.personal.nojimawork"
     }
-    static let widgetKind = "NojimaTodayWidget"
-
     static func refresh(shifts: [Shift], settings: PaySettings?) {
         guard let defaults = UserDefaults(suiteName: appGroup) else { return }
         let dayFormatter = DateFormatter()
@@ -23,6 +21,8 @@ enum WidgetDataStore {
         let upcomingShifts: [[String: String]] = shifts.filter { $0.date >= today && $0.date < horizon }
             .sorted { $0.start < $1.start }
             .map { ["date": dayFormatter.string(from: $0.date),
+                    "dateLabel": $0.date.formatted(.dateTime.month().day().weekday(.abbreviated)),
+                    "start": String($0.start.timeIntervalSince1970),
                     "time": "\(AppFormat.dateTime($0.start))–\(AppFormat.dateTime($0.end))"] }
         defaults.set(upcomingShifts, forKey: "upcomingShifts")
 
@@ -36,6 +36,6 @@ enum WidgetDataStore {
         }
         defaults.set(payByMonth, forKey: "payByMonth")
         defaults.set(Date.now, forKey: "updatedAt")
-        WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }

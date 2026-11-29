@@ -41,7 +41,7 @@ struct RootView: View {
     private var settings: PaySettings? { paySettings.first }
     private var widgetSignature: String {
         let shiftData = shifts.sorted { $0.date < $1.date }.map {
-            "\($0.id)-\($0.start.timeIntervalSince1970)-\($0.end.timeIntervalSince1970)-\($0.breakMinutes)-\($0.actualStart?.timeIntervalSince1970 ?? 0)-\($0.actualEnd?.timeIntervalSince1970 ?? 0)"
+            "\($0.id)-\($0.date.timeIntervalSince1970)-\($0.start.timeIntervalSince1970)-\($0.end.timeIntervalSince1970)-\($0.breakMinutes)-\($0.actualStart?.timeIntervalSince1970 ?? 0)-\($0.actualEnd?.timeIntervalSince1970 ?? 0)"
         }.joined(separator: "|")
         return "\(settings?.hourlyWage ?? 0)-\(settings?.closingDay ?? 0)-\(settings?.transportMode ?? "")-\(settings?.transportPerDay ?? 0)-\(settings?.monthlyTransport ?? 0)-\(settings?.overtimeEnabled ?? false)-\(settings?.lateNightEnabled ?? false)-\(settings?.roundingMode ?? "")-\(settings?.breakThresholdMinutes ?? 0)-\(settings?.breakDurationMinutes ?? 0)-\(shiftData)"
     }
