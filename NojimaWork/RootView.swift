@@ -108,28 +108,30 @@ struct RootView: View {
                     Spacer()
                     HStack {
                         Spacer()
-                        if speechCapture.isRecording {
-                            Button { speechCapture.stop() } label: {
-                                Label("\(speechCapture.recordingPurpose?.title ?? "音声")録音中・停止", systemImage: "stop.circle.fill")
-                                    .font(.headline)
-                                    .frame(minHeight: 56)
-                                    .padding(.horizontal, 18)
+                        Group {
+                            if speechCapture.isRecording {
+                                Button { speechCapture.stop() } label: {
+                                    Label("\(speechCapture.recordingPurpose?.title ?? "音声")録音中・停止", systemImage: "stop.circle.fill")
+                                        .font(.headline)
+                                        .frame(minHeight: 56)
+                                        .padding(.horizontal, 18)
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(.primary)
+                                .adaptiveLiquidGlass(in: Capsule())
+                                .shadow(color: .black.opacity(0.14), radius: 10, y: 4)
+                            } else {
+                                Button { activeSheet = .quickMemo } label: {
+                                    Label("クイックメモ", systemImage: "square.and.pencil")
+                                        .font(.headline)
+                                        .frame(minHeight: 56)
+                                        .padding(.horizontal, 18)
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(.primary)
+                                .adaptiveLiquidGlass(in: Capsule())
+                                .shadow(color: .black.opacity(0.14), radius: 10, y: 4)
                             }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(.primary)
-                            .adaptiveLiquidGlass(in: Capsule())
-                            .shadow(color: .black.opacity(0.14), radius: 10, y: 4)
-                        } else {
-                            Button { activeSheet = .quickMemo } label: {
-                                Label("クイックメモ", systemImage: "square.and.pencil")
-                                    .font(.headline)
-                                    .frame(minHeight: 56)
-                                    .padding(.horizontal, 18)
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(.primary)
-                            .adaptiveLiquidGlass(in: Capsule())
-                            .shadow(color: .black.opacity(0.14), radius: 10, y: 4)
                         }
                         .padding(.trailing, 22)
                         .padding(.bottom, 82)
