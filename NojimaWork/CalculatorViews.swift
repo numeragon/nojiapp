@@ -132,10 +132,8 @@ struct CalculatorHomeView: View {
     private func landscapeWorkspace(for column: CalcColumn) -> some View {
         ScrollView(.vertical) {
             HStack(alignment: .top, spacing: 14) {
-                proposalSidebar
-                    .frame(width: 190)
                 VStack(spacing: 14) {
-                    selectedColumnCard(column)
+                    proposalColumns
                     differenceCard
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -151,8 +149,7 @@ struct CalculatorHomeView: View {
     private func portraitWorkspace(for column: CalcColumn) -> some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 14) {
-                proposalGrid
-                selectedColumnCard(column)
+                proposalColumns
                 differenceCard
             }
             .padding(16)
@@ -229,89 +226,68 @@ struct CalculatorHomeView: View {
             .buttonStyle(.bordered)
     }
 
-    private var proposalSidebar: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("見積り案", systemImage: "square.stack.3d.up.fill")
-                .font(.headline)
-                .padding(.horizontal, 4)
-            ForEach(columns) { column in proposalButton(column) }
-            if columns.count < 6 {
-                Button { addColumn() } label: {
-                    Label("案を追加", systemImage: "plus")
-                        .frame(maxWidth: .infinity, minHeight: 46)
+    private var proposalColumns: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 14) {
+                ForEach(columns) { column in
+                    columnCard(column).frame(width: 300)
                 }
-                .buttonStyle(.bordered)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-    }
-
-    private var proposalGrid: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("案を選択", systemImage: "square.stack.3d.up.fill")
-                .font(.headline)
-                .padding(.horizontal, 2)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
-                ForEach(columns) { column in proposalButton(column) }
                 if columns.count < 6 {
-                    Button { addColumn() } label: {
-                        Label("案を追加", systemImage: "plus")
-                            .frame(maxWidth: .infinity, minHeight: 72)
-                    }
-                    .buttonStyle(.bordered)
+                    addColumnCard.frame(width: 170)
                 }
             }
+            .padding(.vertical, 4)
         }
     }
 
-    private func proposalButton(_ column: CalcColumn) -> some View {
-        let isSelected = selectedColumn?.id == column.id
-        return Button { selectedColumnID = column.id } label: {
-            VStack(alignment: .leading, spacing: 7) {
-                HStack {
-                    Text(column.title.isEmpty ? "無題の案" : column.title)
-                        .font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Spacer(minLength: 4)
-                    if isSelected { Image(systemName: "checkmark.circle.fill").foregroundStyle(.blue) }
-                }
-                Text(AppFormat.yen(displayedTotal(column)))
-                    .font(.title3.bold().monospacedDigit()).lineLimit(1).minimumScaleFactor(0.75)
-                Text("\(rows.filter { $0.columnId == column.id }.count)項目")
-                    .font(.caption).foregroundStyle(.secondary)
+    private var addColumnCard: some View {
+        Button { addColumn() } label: {
+            VStack(spacing: 10) {
+                Image(systemName: "plus.circle.fill").font(.largeTitle)
+                Text("案を追加").font(.headline)
+                Text("最大6案まで").font(.caption).foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-            .padding(12)
-            .adaptiveLiquidGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(isSelected ? Color.blue.opacity(0.8) : Color.clear, lineWidth: 2)
-            }
+            .frame(maxWidth: .infinity, minHeight: 220)
+            .padding(16)
+            .adaptiveLiquidGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private func selectedColumnCard(_ column: CalcColumn) -> some View {
+    private func columnCard(_ column: CalcColumn) -> some View {
         let columnRows = rows.filter { $0.columnId == column.id }.sorted { $0.order < $1.order }
         let total = displayedTotal(column)
         let pointRate = paySettings.first?.pointRatePercent ?? 0
         let feeRate = paySettings.first?.installmentFeeRatePercent ?? 0
+        let isSelected = selectedColumn?.id == column.id
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 TextField("案の名前", text: Binding(get: { column.title }, set: { column.title = $0 }))
-                    .font(.title3.bold())
+                    .font(.headline)
                     .textFieldStyle(.roundedBorder)
-                Text("選択中")
+                if isSelected {
+                    Label("操作中", systemImage: "checkmark.circle.fill")
+                        .font(.caption.weight(.semibold)).foregroundStyle(.blue)
+                }
+            }
+            if isSelected {
+                Label("この案が操作対象です", systemImage: "scope")
                     .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 9).padding(.vertical, 5)
-                    .background(Color.blue.opacity(0.12), in: Capsule())
                     .foregroundStyle(.blue)
+                    .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+            } else {
+                Button { selectedColumnID = column.id } label: {
+                    Label("この案を操作対象にする", systemImage: "scope")
+                        .font(.caption.weight(.medium))
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.bordered)
             }
             Divider()
             if columnRows.isEmpty {
                 ContentUnavailableView("項目がありません", systemImage: "list.bullet.rectangle",
-                                       description: Text("右側（縦画面では下側）の操作から行を追加できます。"))
-                    .frame(minHeight: 140)
+                                       description: Text("操作パネルから行を追加できます。"))
+                    .frame(minHeight: 120)
             } else {
                 VStack(spacing: 0) {
                     ForEach(columnRows) { row in
@@ -334,10 +310,10 @@ struct CalculatorHomeView: View {
                 Text(AppFormat.yen(total))
                     .font(.title2.bold().monospacedDigit()).minimumScaleFactor(0.7).lineLimit(1)
             }
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
-                metric("ポイント目安", "\(total * pointRate / 100) pt（\(pointRate)%設定）")
-                metric("分割 \(installmentCount)回", AppFormat.yen((total * (100 + feeRate) / 100) / installmentCount))
-                metric("月あたり・\(termMonths)か月", AppFormat.yen(total / termMonths))
+            metric("ポイント目安", "\(total * pointRate / 100) pt（\(pointRate)%設定）")
+            metric("分割 \(installmentCount)回の1回分", AppFormat.yen((total * (100 + feeRate) / 100) / installmentCount))
+            HStack(spacing: 8) {
+                metric("月あたり", AppFormat.yen(total / termMonths))
                 metric("1日あたり", AppFormat.yen(total / (termMonths * 30)))
             }
             Text("分割額は設定率による概算です。実際の手数料とは異なる場合があります。項目をタップして編集できます。")
@@ -346,12 +322,16 @@ struct CalculatorHomeView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .adaptiveLiquidGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(isSelected ? Color.blue.opacity(0.8) : Color.clear, lineWidth: 2)
+        }
     }
 
     private func metric(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.subheadline.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).font(.subheadline.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
@@ -480,14 +460,9 @@ struct CalculatorHomeView: View {
         if columns.count >= 2 {
             VStack(alignment: .leading, spacing: 10) {
                 Label("案の差額", systemImage: "arrow.left.arrow.right").font(.headline)
-                HStack {
-                    Picker("比較元", selection: $compareA) {
-                        ForEach(columns) { Text($0.title).tag(Optional($0.id)) }
-                    }
-                    Text("→").foregroundStyle(.secondary)
-                    Picker("比較先", selection: $compareB) {
-                        ForEach(columns) { Text($0.title).tag(Optional($0.id)) }
-                    }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 8)], alignment: .leading, spacing: 8) {
+                    comparisonControl("比較元", selection: $compareA)
+                    comparisonControl("比較先", selection: $compareB)
                 }
                 if let difference {
                     Text("差額　\(difference >= 0 ? "+" : "−")\(AppFormat.yen(abs(difference)))")
@@ -495,10 +470,26 @@ struct CalculatorHomeView: View {
                 }
             }
             .padding(16)
-            .frame(maxWidth: 600, alignment: .leading)
-            .background(.background, in: RoundedRectangle(cornerRadius: 16))
-            .padding(.horizontal, 16).padding(.bottom, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .adaptiveLiquidGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
+    }
+
+    private func comparisonControl(_ title: String, selection: Binding<UUID?>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Picker(title, selection: selection) {
+                ForEach(columns) { column in
+                    Text(column.title.isEmpty ? "無題の案" : column.title).tag(Optional(column.id))
+                }
+            }
+            .pickerStyle(.menu)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10).padding(.vertical, 7)
+            .background(Color(uiColor: .secondarySystemGroupedBackground).opacity(0.55),
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func displayedTotal(_ column: CalcColumn) -> Int {
