@@ -113,9 +113,10 @@ struct RootView: View {
                                 .frame(minHeight: 56)
                                 .padding(.horizontal, 18)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .clipShape(Capsule())
-                        .shadow(color: .black.opacity(0.16), radius: 8, y: 3)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.primary)
+                        .adaptiveLiquidGlass(in: Capsule())
+                        .shadow(color: .black.opacity(0.14), radius: 10, y: 4)
                         .padding(.trailing, 22)
                         .padding(.bottom, 82)
                     }

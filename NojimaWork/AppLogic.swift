@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 struct PayLine: Identifiable {
     let id: UUID
@@ -273,4 +274,16 @@ func defaultBreakMinutes(for start: Date, end: Date, settings: PaySettings?) -> 
     guard let threshold = settings?.breakThresholdMinutes,
           let duration = settings?.breakDurationMinutes else { return 0 }
     return Int(end.timeIntervalSince(start) / 60) > threshold ? duration : 0
+}
+
+extension View {
+    @ViewBuilder
+    func adaptiveLiquidGlass<S: Shape>(in shape: S) -> some View {
+        if #available(iOS 26.0, *) {
+            glassEffect(.regular, in: shape)
+        } else {
+            background(.ultraThinMaterial, in: shape)
+                .overlay(shape.stroke(.white.opacity(0.25), lineWidth: 1))
+        }
+    }
 }
