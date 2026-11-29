@@ -12,6 +12,7 @@ struct DashboardView: View {
     let openPayroll: () -> Void
     let openShiftCalendar: () -> Void
     let openDailyReport: () -> Void
+    let openDailyReportTemplate: () -> Void
 
     private var settings: PaySettings? { paySettings.first }
     private var todayShifts: [Shift] {
@@ -32,19 +33,21 @@ struct DashboardView: View {
             ScrollView {
                 Group {
                     if geometry.size.width >= 850 {
-                        HStack(alignment: .top, spacing: 18) {
-                            VStack(alignment: .leading, spacing: 16) {
-                                dashboardHeader
-                                scheduleContent
-                            }
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                        VStack(alignment: .leading, spacing: 16) {
+                            dashboardHeader
+                            HStack(alignment: .top, spacing: 18) {
+                                VStack(alignment: .leading, spacing: 16) {
+                                    scheduleContent
+                                }
+                                .frame(maxWidth: .infinity, alignment: .topLeading)
 
-                            VStack(spacing: 16) {
-                                customerCard
-                                payrollCard
-                                settingsButton
+                                VStack(spacing: 16) {
+                                    customerCard
+                                    payrollCard
+                                    settingsButton
+                                }
+                                .frame(maxWidth: .infinity, alignment: .topLeading)
                             }
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 16) {
@@ -86,7 +89,8 @@ struct DashboardView: View {
         if let shift = todayShifts.first {
             shiftCard(shift)
             departureCard(for: shift)
-            checklistCard(shift, openDailyReport: openDailyReport)
+            checklistCard(shift, openDailyReport: openDailyReport,
+                          openDailyReportTemplate: openDailyReportTemplate)
         } else {
             card {
                 Label("今日のシフト", systemImage: "calendar")
@@ -97,6 +101,8 @@ struct DashboardView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                 Button("シフトを開く", action: openShiftCalendar)
                     .buttonStyle(.borderedProminent).frame(minHeight: 48)
+                Button("日報テンプレートを設定", systemImage: "doc.text.below.ecg", action: openDailyReportTemplate)
+                    .buttonStyle(.bordered).frame(minHeight: 48)
             }
         }
     }
@@ -160,7 +166,8 @@ struct DashboardView: View {
         }
     }
 
-    private func checklistCard(_ shift: Shift, openDailyReport: @escaping () -> Void) -> some View {
+    private func checklistCard(_ shift: Shift, openDailyReport: @escaping () -> Void,
+                               openDailyReportTemplate: @escaping () -> Void) -> some View {
         card {
             Label("勤務チェック", systemImage: "checklist").font(.headline)
             Button {
@@ -178,6 +185,8 @@ struct DashboardView: View {
                     .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
             }
             .buttonStyle(.borderedProminent)
+            Button("日報テンプレートを設定", systemImage: "doc.text.below.ecg", action: openDailyReportTemplate)
+                .buttonStyle(.bordered)
             if let writtenAt = shift.reportWrittenAt {
                 Label("日報記入済み \(AppFormat.dateTime(writtenAt))", systemImage: "checkmark.circle.fill")
                     .font(.subheadline).foregroundStyle(.green)

@@ -446,6 +446,7 @@ private struct DailyReportDraftView: View {
     @Query(sort: \CustomerMemo.createdAt, order: .reverse) private var customers: [CustomerMemo]
     @Query(sort: \FreeMemo.updatedAt, order: .reverse) private var freeMemos: [FreeMemo]
     @Query(sort: \Shift.end, order: .reverse) private var shifts: [Shift]
+    @Query private var paySettings: [PaySettings]
     @State private var didCopy = false
 
     private var todayCompleted: [CustomerMemo] {
@@ -455,20 +456,19 @@ private struct DailyReportDraftView: View {
         freeMemos.filter { Calendar.current.isDateInToday($0.updatedAt) && !$0.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
     private var draft: String {
-        var lines = ["【日報下書き】\(Date.now.formatted(.dateTime.year().month().day()))", "対応件数：\(todayCompleted.count)件"]
-        if !todayCompleted.isEmpty {
-            lines.append("\n■ お客様対応")
-            lines += todayCompleted.map { memo in
-                let content = memo.content.isEmpty ? memo.nextAction : memo.content
-                return "・\(content.isEmpty ? "対応完了" : content)"
-            }
+        let customerLines = todayCompleted.map { memo in
+            let content = memo.content.isEmpty ? memo.nextAction : memo.content
+            return "・\(content.isEmpty ? "対応完了" : content)"
         }
-        if !todayFreeMemos.isEmpty {
-            lines.append("\n■ メモ")
-            lines += todayFreeMemos.map { "・\($0.title.isEmpty ? $0.body : "\($0.title)：\($0.body)")" }
-        }
-        if todayCompleted.isEmpty && todayFreeMemos.isEmpty { lines.append("\n本日のメモはまだありません。") }
-        return lines.joined(separator: "\n")
+        let freeMemoLines = todayFreeMemos.map { "・\($0.title.isEmpty ? $0.body : "\($0.title)：\($0.body)")" }
+        let savedTemplate = paySettings.first?.dailyReportTemplate ?? ""
+        let template = savedTemplate.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? DailyReportTemplateDefaults.value : savedTemplate
+        return template
+            .replacingOccurrences(of: "{{date}}", with: Date.now.formatted(.dateTime.year().month().day()))
+            .replacingOccurrences(of: "{{count}}", with: String(todayCompleted.count))
+            .replacingOccurrences(of: "{{customer_memos}}", with: customerLines.isEmpty ? "（なし）" : customerLines.joined(separator: "\n"))
+            .replacingOccurrences(of: "{{free_memos}}", with: freeMemoLines.isEmpty ? "（なし）" : freeMemoLines.joined(separator: "\n"))
     }
 
     var body: some View {
@@ -498,6 +498,64 @@ private struct DailyReportDraftView: View {
             .navigationTitle("日報下書き")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("閉じる") { dismiss() } } }
         }
+    }
+}
+
+struct DailyReportTemplateEditor: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var settings: PaySettings
+    @State private var templateDraft: String
+
+    init(settings: PaySettings) {
+        self.settings = settings
+        _templateDraft = State(initialValue: settings.dailyReportTemplate)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("テンプレート") {
+                    TextEditor(text: $templateDraft)
+                        .frame(minHeight: 280)
+                        .font(.body.monospaced())
+                    Button("初期テンプレートに戻す", systemImage: "arrow.uturn.backward") {
+                        templateDraft = DailyReportTemplateDefaults.value
+                    }
+                }
+                Section("差し込み項目") {
+                    tokenRow("{{date}}", description: "今日の日付")
+                    tokenRow("{{count}}", description: "完了したお客様メモの件数")
+                    tokenRow("{{customer_memos}}", description: "完了したお客様メモの内容")
+                    tokenRow("{{free_memos}}", description: "今日更新したフリーメモ")
+                    Text("項目名をテンプレート本文にそのまま記入すると、日報作成時に内容へ置き換わります。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("日報テンプレート")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("キャンセル") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") { save() }.fontWeight(.semibold)
+                }
+            }
+        }
+    }
+
+    private func tokenRow(_ token: String, description: String) -> some View {
+        LabeledContent(description) {
+            Text(token).font(.caption.monospaced()).textSelection(.enabled)
+        }
+    }
+
+    private func save() {
+        let trimmed = templateDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        settings.dailyReportTemplate = trimmed.isEmpty ? DailyReportTemplateDefaults.value : templateDraft
+        try? modelContext.save()
+        dismiss()
     }
 }
 

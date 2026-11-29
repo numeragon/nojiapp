@@ -1,6 +1,22 @@
 import Foundation
 import SwiftData
 
+enum DailyReportTemplateDefaults {
+    static let value = """
+    【日報】
+    日付：{{date}}
+    対応件数：{{count}}件
+
+    ■ お客様対応
+    {{customer_memos}}
+
+    ■ メモ
+    {{free_memos}}
+
+    ■ 共有・引き継ぎ
+    """
+}
+
 @Model
 final class Shift {
     @Attribute(.unique) var id: UUID
@@ -66,6 +82,7 @@ final class PaySettings {
     var weatherNote: String
     var calendarAutoSyncEnabled: Bool = true
     var calendarLastSyncedAt: Date?
+    var dailyReportTemplate: String = DailyReportTemplateDefaults.value
 
     init() {
         self.id = UUID()
@@ -93,6 +110,7 @@ final class PaySettings {
         self.weekdayDepartureReminderMinute = 12 * 60 + 37
         self.previousNightNotificationMinute = 20 * 60
         self.weatherNote = ""
+        self.dailyReportTemplate = DailyReportTemplateDefaults.value
     }
 
     var isInitialSetupComplete: Bool {

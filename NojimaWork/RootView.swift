@@ -8,7 +8,7 @@ private enum AppTab: Hashable {
 }
 
 private enum RootSheet: String, Identifiable, Equatable {
-    case settings, quickMemo
+    case settings, quickMemo, dailyReportTemplate
     var id: String { rawValue }
 }
 
@@ -67,6 +67,9 @@ struct RootView: View {
                         openDailyReport: {
                             selectedTab = .memos
                             shouldOpenDailyReport = true
+                        },
+                        openDailyReportTemplate: {
+                            activeSheet = .dailyReportTemplate
                         }
                     )
                 }
@@ -170,6 +173,12 @@ struct RootView: View {
                 QuickMemoComposer()
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
+            case .dailyReportTemplate:
+                if let settings {
+                    DailyReportTemplateEditor(settings: settings)
+                        .presentationDetents([.large])
+                        .presentationDragIndicator(.visible)
+                }
             }
         }
         .onChange(of: scenePhase) { oldPhase, newPhase in
