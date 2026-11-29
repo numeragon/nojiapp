@@ -268,25 +268,15 @@ struct CalculatorHomeView: View {
                 if isSelected {
                     Label("操作中", systemImage: "checkmark.circle.fill")
                         .font(.caption.weight(.semibold)).foregroundStyle(.blue)
+                } else {
+                    Text("タップで選択")
+                        .font(.caption2).foregroundStyle(.secondary)
                 }
-            }
-            if isSelected {
-                Label("この案が操作対象です", systemImage: "scope")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.blue)
-                    .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-            } else {
-                Button { selectedColumnID = column.id } label: {
-                    Label("この案を操作対象にする", systemImage: "scope")
-                        .font(.caption.weight(.medium))
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                }
-                .buttonStyle(.bordered)
             }
             Divider()
             if columnRows.isEmpty {
                 ContentUnavailableView("項目がありません", systemImage: "list.bullet.rectangle",
-                                       description: Text("操作パネルから行を追加できます。"))
+                                       description: Text("案の枠をタップして選び、操作パネルから行を追加できます。"))
                     .frame(minHeight: 120)
             } else {
                 VStack(spacing: 0) {
@@ -325,6 +315,11 @@ struct CalculatorHomeView: View {
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(isSelected ? Color.blue.opacity(0.8) : Color.clear, lineWidth: 2)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .simultaneousGesture(TapGesture().onEnded { selectedColumnID = column.id })
+        .accessibilityAction(named: Text("この案を操作対象にする")) {
+            selectedColumnID = column.id
         }
     }
 
