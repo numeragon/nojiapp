@@ -69,10 +69,23 @@ struct AISuggestion: Identifiable, Equatable {
     let reason: String
 }
 
+enum SpeechCapturePurpose: Equatable {
+    case customerConversation
+    case learningMemo
+
+    var title: String {
+        switch self {
+        case .customerConversation: return "接客"
+        case .learningMemo: return "学びメモ"
+        }
+    }
+}
+
 @MainActor
 final class SpeechCaptureService: ObservableObject {
     @Published private(set) var isRecording = false
     @Published private(set) var transcript = ""
+    @Published private(set) var recordingPurpose: SpeechCapturePurpose?
     @Published var errorMessage: String?
 
     private let audioEngine = AVAudioEngine()
@@ -82,7 +95,7 @@ final class SpeechCaptureService: ObservableObject {
     private var committedTranscript = ""
     private var tapInstalled = false
 
-    func start() async {
+    func start(purpose: SpeechCapturePurpose = .customerConversation) async {
         guard !isRecording else { return }
         errorMessage = nil
         transcript = ""
@@ -129,6 +142,7 @@ final class SpeechCaptureService: ObservableObject {
             audioEngine.prepare()
             try audioEngine.start()
             isRecording = true
+            recordingPurpose = purpose
 
             recognitionTask = speechRecognizer.recognitionTask(with: request) { [weak self] result, error in
                 Task { @MainActor [weak self] in
@@ -138,10 +152,10 @@ final class SpeechCaptureService: ObservableObject {
                         if result.isFinal {
                             self.committedTranscript = [self.committedTranscript, recognized]
                                 .filter { !$0.isEmpty }.joined(separator: "\n")
-                            self.transcript = String(self.committedTranscript.suffix(2_400))
+                            self.transcript = String(self.committedTranscript.suffix(12_000))
                         } else {
                             self.transcript = String(([self.committedTranscript, recognized]
-                                .filter { !$0.isEmpty }.joined(separator: "\n")).suffix(2_400))
+                                .filter { !$0.isEmpty }.joined(separator: "\n")).suffix(12_000))
                         }
                     }
                     if let error, self.isRecording {
@@ -156,7 +170,8 @@ final class SpeechCaptureService: ObservableObject {
         }
     }
 
-    func stop(keepTranscript: Bool = false) {
+    func stop(keepTranscript: Bool? = nil) {
+        let preserveTranscript = keepTranscript ?? (recordingPurpose == .learningMemo)
         if audioEngine.isRunning { audioEngine.stop() }
         if tapInstalled {
             audioEngine.inputNode.removeTap(onBus: 0)
@@ -168,7 +183,8 @@ final class SpeechCaptureService: ObservableObject {
         recognitionTask = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         isRecording = false
-        if !keepTranscript {
+        recordingPurpose = nil
+        if !preserveTranscript {
             transcript = ""
             committedTranscript = ""
         }
@@ -227,6 +243,27 @@ enum GeminiClient {
         お客様の返答：
         """
         return String(try await generate(apiKey: apiKey, model: model, prompt: prompt, jsonResponse: false).trimmingCharacters(in: .whitespacesAndNewlines).prefix(120))
+    }
+
+    static func summarizeStaffLearning(apiKey: String, model: String, transcript: String) async throws -> StaffLearningSummary {
+        let cleanTranscript = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTranscript.isEmpty else { throw GeminiError.invalidResponse }
+        let prompt = """
+        あなたは家電量販店の社内ナレッジ整理アシスタントです。同僚から教わった内容を、後で実務に使える短い日本語メモにまとめてください。
+        文字起こしにない事実は補わないでください。不確かな点は「要確認」としてください。
+        人名・お客様の氏名・電話番号・住所などの個人情報は要約に含めず、「担当者」「お客様」などに置き換えてください。
+        手順、注意点、覚えておくポイントを読みやすく整理してください。該当する項目がなければ無理に作らないでください。
+        次のJSONだけを返してください：{"title":"30文字以内の題名","summary":"要点を改行で整理した本文"}
+        文字起こし：
+        \(cleanTranscript.prefix(12_000))
+        """
+        let text = try await generate(apiKey: apiKey, model: model, prompt: prompt, jsonResponse: true)
+        let json = extractJSON(from: text)
+        let decoded = try JSONDecoder().decode(StaffLearningSummary.self, from: Data(json.utf8))
+        let title = String(decoded.title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))
+        let summary = String(decoded.summary.trimmingCharacters(in: .whitespacesAndNewlines).prefix(6_000))
+        guard !summary.isEmpty else { throw GeminiError.invalidResponse }
+        return StaffLearningSummary(title: title.isEmpty ? "教わったこと" : title, summary: summary)
     }
 
     private static func generate(apiKey: String, model: String, prompt: String, jsonResponse: Bool) async throws -> String {
@@ -291,4 +328,9 @@ enum GeminiClient {
             }
         }
     }
+}
+
+struct StaffLearningSummary: Decodable {
+    let title: String
+    let summary: String
 }

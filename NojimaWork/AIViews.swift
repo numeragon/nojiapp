@@ -4,6 +4,7 @@ import SwiftData
 struct AIHomeView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Phrase.order) private var phrases: [Phrase]
+    @ObservedObject var speech: SpeechCaptureService
     @State private var selectedPage = "AI接客"
     @State private var selectedPhrase: Phrase?
     @State private var showingPhraseEditor = false
@@ -14,13 +15,17 @@ struct AIHomeView: View {
             Picker("AI画面", selection: $selectedPage) {
                 Text("AI接客").tag("AI接客")
                 Text("フレーズ集").tag("フレーズ集")
+                Text("AIメモ").tag("AIメモ")
             }
             .pickerStyle(.segmented)
+            .disabled(speech.isRecording)
             .padding(.horizontal).padding(.top, 8)
             if selectedPage == "AI接客" {
-                AIConversationPanel()
-            } else {
+                AIConversationPanel(speech: speech)
+            } else if selectedPage == "フレーズ集" {
                 phraseBook
+            } else {
+                AIKnowledgeMemoView(speech: speech, openSettings: openSettings)
             }
         }
         .navigationTitle("AI接客")
@@ -107,13 +112,12 @@ private struct PhraseEditorV2: View {
 }
 
 struct AIConversationPanel: View {
-    @Environment(\.scenePhase) private var scenePhase
     @Query private var paySettings: [PaySettings]
     @Query(sort: \CustomerMemo.createdAt, order: .reverse) private var customerMemos: [CustomerMemo]
     @Query(sort: \CalcColumn.order) private var calcColumns: [CalcColumn]
     @Query private var calcRows: [CalcRow]
     @Query(sort: \Phrase.order) private var phrases: [Phrase]
-    @StateObject private var speech = SpeechCaptureService()
+    @ObservedObject var speech: SpeechCaptureService
 
     @State private var practiceMode = false
     @State private var showConsent = false
@@ -198,7 +202,7 @@ struct AIConversationPanel: View {
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .alert("音声認識を開始しますか？", isPresented: $showConsent) {
-            Button("開始") { Task { await speech.start() } }
+            Button("開始") { Task { await speech.start(purpose: .customerConversation) } }
             Button("キャンセル", role: .cancel) { }
         } message: {
             Text(consentText)
@@ -206,16 +210,12 @@ struct AIConversationPanel: View {
         .onChange(of: speech.transcript) { _, newText in
             scheduleSuggestion(for: newText)
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active, speech.isRecording { stopRecording() }
-        }
-        .onDisappear { stopRecording() }
     }
 
     private var privacyNotice: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Label("音声は保存しません", systemImage: "hand.raised.fill").font(.headline)
-            Text("音声は端末上で認識します。APIキーを保存している場合、文字起こし・選択したメモ本文・金額情報・練習入力を提案生成のためGoogle Geminiへ送信します。音声は保存せず、録音停止後に文字起こしを消去します。")
+            Label("録音中はバックグラウンドでも継続", systemImage: "hand.raised.fill").font(.headline)
+            Text("音声は端末上で認識し、録音ファイルは保存しません。ホーム画面に戻っても録音は続き、アプリを強制終了すると停止します。APIキーを保存している場合、文字起こし・選択したメモ本文・金額情報・練習入力を提案生成のためGoogle Geminiへ送信します。停止後は文字起こしを消去します。")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(15)
@@ -225,9 +225,9 @@ struct AIConversationPanel: View {
 
     private var consentText: String {
         if KeychainVault.hasKey {
-            return "音声は端末上で文字起こしし保存しません。提案生成時に文字起こしと選択情報がGeminiへ送信されます。練習モードの入力も送信されます。お客様への説明と同意を確認してから開始してください。"
+            return "音声は端末上で文字起こしし、音声自体は保存しません。録音中はホーム画面に戻っても続き、強制終了すると停止します。提案生成時に文字起こしと選択情報がGeminiへ送信されます。練習モードの入力も送信されます。お客様へ説明し、同意を確認してから開始してください。"
         }
-        return "音声は端末上で文字起こしし、音声も文字も保存・送信しません。APIキー未設定のためオフラインフレーズだけを表示します。"
+        return "音声は端末上で文字起こしし、音声も文字も保存・送信しません。録音中はホーム画面に戻っても続き、強制終了すると停止します。APIキー未設定のためオフラインフレーズだけを表示します。"
     }
 
     private var contextSection: some View {
@@ -416,6 +416,209 @@ struct AIConversationPanel: View {
         case "質問": return .blue
         case "注意": return .orange
         default: return .green
+        }
+    }
+}
+
+private struct AIKnowledgeMemoView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query private var paySettings: [PaySettings]
+    @Query(sort: \FreeMemo.updatedAt, order: .reverse) private var freeMemos: [FreeMemo]
+    @ObservedObject var speech: SpeechCaptureService
+    let openSettings: () -> Void
+
+    @State private var transcriptDraft = ""
+    @State private var summaryTitle = ""
+    @State private var summaryDraft = ""
+    @State private var showingRecordingConsent = false
+    @State private var isSummarizing = false
+    @State private var errorMessage: String?
+    @State private var savedMessage: String?
+
+    private var settings: PaySettings? { paySettings.first }
+    private var learningMemos: [FreeMemo] {
+        Array(freeMemos.filter { $0.title.hasPrefix("学びメモ：") }.prefix(8))
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("同僚から教わったことを整理", systemImage: "lightbulb.max.fill")
+                        .font(.headline)
+                    Text("録音は端末上で文字起こしし、音声ファイルは保存しません。「AIで要約」を押すと文字起こしだけをGeminiへ送り、要約は確認後に学びメモとして保存します。お客様の個人情報や機密情報は録音・入力しないでください。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(15)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .adaptiveLiquidGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                if speech.isRecording, speech.recordingPurpose == .learningMemo {
+                    Button {
+                        speech.stop()
+                        transcriptDraft = speech.transcript
+                    } label: {
+                        Label("学びメモの録音を停止", systemImage: "stop.fill")
+                            .font(.headline).frame(maxWidth: .infinity, minHeight: 56)
+                    }
+                    .tint(.red).buttonStyle(.borderedProminent)
+                    Label("録音中 — アプリをバックグラウンドにしても続きます。強制終了すると停止します。",
+                          systemImage: "waveform")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else if !speech.isRecording {
+                    Button { showingRecordingConsent = true } label: {
+                        Label("教わった内容を録音", systemImage: "mic.fill")
+                            .font(.headline).frame(maxWidth: .infinity, minHeight: 56)
+                    }
+                    .buttonStyle(.bordered)
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("文字起こし・入力内容").font(.headline)
+                    TextEditor(text: $transcriptDraft)
+                        .frame(minHeight: 180)
+                        .padding(8)
+                        .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(alignment: .topLeading) {
+                            if transcriptDraft.isEmpty {
+                                Text("録音すると文字起こしがここに表示されます。手入力や貼り付けもできます。")
+                                    .font(.body).foregroundStyle(.tertiary)
+                                    .padding(.horizontal, 13).padding(.vertical, 16)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                }
+
+                if KeychainVault.hasKey {
+                    Button {
+                        Task { await summarize() }
+                    } label: {
+                        Label(isSummarizing ? "要約を作成中…" : "AIで要約", systemImage: "sparkles")
+                            .frame(maxWidth: .infinity, minHeight: 54)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(isSummarizing || speech.isRecording || transcriptDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                } else {
+                    Button("設定でGemini APIキーを登録", systemImage: "gearshape", action: openSettings)
+                        .buttonStyle(.bordered)
+                    Text("AI要約には設定画面でGemini APIキーを登録してください。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+
+                if !summaryDraft.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("要約プレビュー", systemImage: "doc.text.magnifyingglass").font(.headline)
+                        TextField("メモのタイトル", text: $summaryTitle)
+                            .textFieldStyle(.roundedBorder)
+                        TextEditor(text: $summaryDraft)
+                            .frame(minHeight: 150)
+                            .padding(8)
+                            .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        Button("学びメモに保存", systemImage: "square.and.arrow.down") { saveSummary() }
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .buttonStyle(.borderedProminent)
+                    }
+                    .padding(15)
+                    .adaptiveLiquidGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+
+                if let savedMessage {
+                    Label(savedMessage, systemImage: "checkmark.circle.fill")
+                        .font(.subheadline).foregroundStyle(.green)
+                }
+                if let errorMessage {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline).foregroundStyle(.orange)
+                }
+
+                if !learningMemos.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("保存した学びメモ", systemImage: "books.vertical.fill").font(.headline)
+                        ForEach(learningMemos) { memo in
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(memo.title).font(.subheadline.weight(.semibold))
+                                    Spacer()
+                                    Text(memo.updatedAt.formatted(date: .abbreviated, time: .shortened))
+                                        .font(.caption2).foregroundStyle(.secondary)
+                                }
+                                Text(memo.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(5)
+                                ShareLink(item: "\(memo.title)\n\n\(memo.body)") {
+                                    Label("共有", systemImage: "square.and.arrow.up")
+                                        .font(.caption)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(13)
+                            .adaptiveLiquidGlass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                    }
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: 820)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+        .alert("録音を開始しますか？", isPresented: $showingRecordingConsent) {
+            Button("録音開始") {
+                transcriptDraft = ""
+                savedMessage = nil
+                errorMessage = nil
+                Task {
+                    await speech.start(purpose: .learningMemo)
+                    if let speechError = speech.errorMessage { errorMessage = speechError }
+                }
+            }
+            Button("キャンセル", role: .cancel) { }
+        } message: {
+            Text("同僚の説明を録音し、端末内で文字起こしします。音声は保存しません。AI要約を実行すると文字起こしがGoogle Geminiへ送信されます。録音することを周囲に伝え、同意を得てください。")
+        }
+        .onAppear {
+            if speech.recordingPurpose == .learningMemo { transcriptDraft = speech.transcript }
+        }
+        .onChange(of: speech.transcript) { _, transcript in
+            if speech.recordingPurpose == .learningMemo { transcriptDraft = transcript }
+        }
+    }
+
+    @MainActor
+    private func summarize() async {
+        guard let apiKey = KeychainVault.load() else {
+            errorMessage = "Gemini APIキーが見つかりません。設定画面で登録してください。"
+            return
+        }
+        isSummarizing = true
+        errorMessage = nil
+        savedMessage = nil
+        defer { isSummarizing = false }
+        do {
+            let result = try await GeminiClient.summarizeStaffLearning(
+                apiKey: apiKey,
+                model: settings?.geminiModel ?? "gemini-2.5-flash",
+                transcript: transcriptDraft
+            )
+            summaryTitle = result.title
+            summaryDraft = result.summary
+        } catch {
+            errorMessage = "要約を作成できませんでした。ネットワークとGemini APIキーを確認してください。"
+        }
+    }
+
+    private func saveSummary() {
+        let title = summaryTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let body = summaryDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return }
+        modelContext.insert(FreeMemo(title: "学びメモ：\(title.isEmpty ? "教わったこと" : title)", body: body))
+        do {
+            try modelContext.save()
+            savedMessage = "学びメモを保存しました。メモタブのフリーメモにも表示されます。"
+            summaryTitle = ""
+            summaryDraft = ""
+            transcriptDraft = ""
+            speech.stop(keepTranscript: false)
+        } catch {
+            errorMessage = "メモを保存できませんでした。もう一度お試しください。"
         }
     }
 }
